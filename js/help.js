@@ -5,6 +5,12 @@ const HELP_LINES = [
     ['F1', 'this help'],
     ['1', 'top scores to legend'],
     ['2', 'settings'],
+    ['3', 'play as Leonidas'],
+    ['A / D', 'step left / right'],
+    ['W / S', 'lane up / down'],
+    ['LMB', 'spear (hold)'],
+    ['RMB', 'javelin at cursor'],
+    ['Shift', 'shield (hold)'],
     ['R', 'new battle']
 ];
 

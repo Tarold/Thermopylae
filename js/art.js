@@ -173,7 +173,7 @@ const Art = {
 
     drawGroundUnit(unit, time) {
         const direction = unit.facing;
-        const scale = LANE_SCALES[unit.lane] * (unit.type === ELITE ? 1.08 : 1);
+        const scale = LANE_SCALES[unit.lane] * (unit.hero ? 1.2 : unit.type === ELITE ? 1.08 : 1);
 
         context.save();
         context.translate(unit.x, unit.y);
@@ -200,7 +200,9 @@ const Art = {
             this.drawArcher(unit, direction);
         }
 
-        if (unit.legendary) {
+        if (unit.hero) {
+            this.drawHeroMarker(unit, time);
+        } else if (unit.legendary) {
             this.drawLegendStar(0, -30, time);
         }
 
@@ -244,7 +246,7 @@ const Art = {
         context.fillRect(-4, -14, 8, 3);
 
         context.save();
-        context.strokeStyle = spartiate ? SPARTAN_CREST_COLOR : TEAM_COLORS[GREEKS];
+        context.strokeStyle = unit.hero ? LEGEND_COLOR : spartiate ? SPARTAN_CREST_COLOR : TEAM_COLORS[GREEKS];
         context.lineWidth = spartiate ? 3 : 2;
         context.beginPath();
         context.moveTo(-direction * 6, -12);
@@ -435,6 +437,65 @@ const Art = {
             context.moveTo(nockX, 0);
             context.lineTo(12, 0);
             context.stroke();
+        }
+
+        context.restore();
+    },
+
+    // Над Леонідом — золотий трикутник (щоб гравець бачив себе в натовпі) і смужка здоров'я.
+    drawHeroMarker(unit, time) {
+        const share = clamp(unit.health / LEONIDAS_STATS.health, 0, 1);
+
+        context.save();
+        context.shadowBlur = 0;
+        context.globalAlpha = 1;
+        context.fillStyle = '#3a2410';
+        context.fillRect(-10, -40, 20, 3);
+        context.fillStyle = share > 0.35 ? LEGEND_COLOR : BLOOD_COLOR;
+        context.fillRect(-10, -40, 20 * share, 3);
+        context.fillStyle = LEGEND_COLOR;
+        context.font = SPRITE_FONT;
+        context.fillText('▼', 0, -27 + Math.sin(time * 5) * 1.5);
+        context.restore();
+    },
+
+    // Режим гравця: приціл дротика біля курсора, панель Леоніда внизу ліворуч і повідомлення.
+    drawPlayer(leonidas) {
+        context.save();
+        context.textBaseline = 'alphabetic';
+
+        if (player.enabled && player.hasMouse) {
+            context.strokeStyle = LEGEND_COLOR;
+            context.globalAlpha = 0.8;
+            context.lineWidth = 1;
+            context.beginPath();
+            context.moveTo(player.mouseX - 6, player.mouseY);
+            context.lineTo(player.mouseX + 6, player.mouseY);
+            context.moveTo(player.mouseX, player.mouseY - 6);
+            context.lineTo(player.mouseX, player.mouseY + 6);
+            context.stroke();
+            context.globalAlpha = 1;
+        }
+
+        if (player.enabled && leonidas) {
+            const javelin = leonidas.javelinReload > 0 ? leonidas.javelinReload.toFixed(1) + 's' : 'READY';
+            const status = `♛ LEONIDAS  HP ${Math.ceil(leonidas.health)}/${LEONIDAS_STATS.health}` +
+                `  KILLS ${leonidas.kills}  JAVELIN ${javelin}` + (player.shield ? '  [SHIELD]' : '');
+
+            context.font = 'bold 13px monospace';
+            context.textAlign = 'left';
+            context.fillStyle = LEGEND_COLOR;
+            context.fillText(status, 12, world.height - 12);
+        }
+
+        if (player.messageTimer > 0) {
+            context.font = 'bold 18px monospace';
+            context.textAlign = 'center';
+            context.globalAlpha = Math.min(1, player.messageTimer);
+            context.fillStyle = LEGEND_COLOR;
+            context.shadowColor = LEGEND_COLOR;
+            context.shadowBlur = 10;
+            context.fillText(player.message, world.width / 2, world.height * 0.18);
         }
 
         context.restore();
@@ -642,7 +703,10 @@ const Art = {
         context.fillStyle = '#d8d0c0';
         context.fillText(`Fell on day ${battle.campaign.day} of ${CAMPAIGN_DAYS}  ·  held ${this.formatTime(battle.elapsed)}` +
             `  ·  waves: ${battle.waves.number}`, centerX, centerY + 34);
-        context.fillText(`Persians slain: ${battle.persiansSlain} (${battle.persiansDrowned} drowned)`, centerX, centerY + 54);
+        const leonidas = battle.leonidasFallen || player.leonidas ? `  ·  Leonidas: ${battle.leonidasKills} kills` : '';
+
+        context.fillText(`Persians slain: ${battle.persiansSlain} (${battle.persiansDrowned} drowned)${leonidas}`,
+            centerX, centerY + 54);
 
         context.font = 'italic 14px monospace';
         context.fillStyle = '#a89c88';

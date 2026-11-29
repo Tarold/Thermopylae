@@ -40,6 +40,9 @@ const battle = {
     greekReserve: GREEK_RESERVE,
     persiansSlain: 0,
     persiansDrowned: 0,
+    // Леонід загинув у цьому бою (більше не з'явиться до нового бою) і скільки ворогів він убив.
+    leonidasFallen: false,
+    leonidasKills: 0,
     elapsed: 0,
     // Прохід упав: секунд до автоматичного перезапуску (0 — бій триває).
     fallenTimer: 0,
@@ -74,6 +77,7 @@ const battle = {
             }
         }
 
+        player.update(deltaTime);
         this.waves.update(deltaTime);
         this.arrowStorm.update(deltaTime);
 
@@ -160,6 +164,10 @@ const battle = {
 
         Art.drawHud();
 
+        if (player.enabled || player.messageTimer > 0) {
+            Art.drawPlayer(player.leonidas);
+        }
+
         if (this.showScores) {
             Art.drawScores([this.topScores(GREEKS), this.topScores(PERSIANS)]);
         }
@@ -180,7 +188,7 @@ const battle = {
             });
 
         for (const unit of this.groundUnits) {
-            const row = unit.active && unit.team === team ? rows.find(candidate => candidate.type === unit.type) : null;
+            const row = unit.active && !unit.hero && unit.team === team ? rows.find(candidate => candidate.type === unit.type) : null;
 
             if (row) {
                 row.kills = Math.max(row.kills, unit.kills);
@@ -228,10 +236,16 @@ const battle = {
         this.greekReserve = GREEK_RESERVE;
         this.persiansSlain = 0;
         this.persiansDrowned = 0;
+        this.leonidasFallen = false;
+        this.leonidasKills = 0;
         this.elapsed = 0;
         this.fallenTimer = 0;
         this.slowTimer = 0;
         this.deployInitialForces();
+
+        if (player.enabled) {
+            player.summon();
+        }
     },
 
     // Застосовує повзунки: зайвих воїнів прибирає одразу.
@@ -240,7 +254,7 @@ const battle = {
             let excess = -settings.counts[entry.id];
 
             for (const unit of this.groundUnits) {
-                if (unit.active && unit.team === entry.team && unit.type === entry.type) {
+                if (unit.active && !unit.hero && unit.team === entry.team && unit.type === entry.type) {
                     excess++;
 
                     if (excess > 0) {

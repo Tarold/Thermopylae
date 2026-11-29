@@ -120,6 +120,23 @@ const UNIT_STATS = [
 // за пращниками (дальність 240 від фаланги), тож ілоти (320) дістають і їх.
 const COUNTER_FIRE = [true, true];
 
+// Леонід — герой під керуванням гравця (клавіша 3). Завжди легенда: перки в legend (аура, удар по двох, шкода).
+// Не бере воїна з резерву й не рахується в лімітах. Коли гравець вимикає режим, Леонід б'ється сам, як спартіат.
+const LEONIDAS_STATS = {
+    name: 'LEONIDAS', health: 40, javelin: true, speed: 42, range: MELEE_REACH, reload: 0.5, damage: 3.5, block: 0.6,
+    killValue: 5,
+    legend: { title: 'LEONIDAS', kills: Infinity, health: 40, aura: 0.15, cleave: 2, damage: 3.5 }
+};
+// Керування Леонідом: щит (утримання Shift/Space) блокує майже все, але Леонід не б'є й іде повільніше.
+// Дротик (ПКМ) — у точку курсора на своїй лінії, з власною перезарядкою. Зміна лінії (W/S) — не частіше за LANE_SWITCH_TIME.
+const LEONIDAS_SHIELD_BLOCK = 0.95;
+const LEONIDAS_SHIELD_SPEED = 0.5;
+const LEONIDAS_JAVELIN_RELOAD = 2.5;
+const LEONIDAS_JAVELIN_DAMAGE = 3;
+const LEONIDAS_LANE = 1;
+const LANE_SWITCH_TIME = 0.25;
+const PLAYER_MESSAGE_TIME = 2.5;
+
 // Греки йдуть до найвужчого місця проходу (частка ширини поля) і тримають там стрій.
 // Пращники стоять на SLINGER_HOLD_BACK позаду фаланги.
 const HOLD_LINE_SHARE = 0.36;

@@ -11,6 +11,7 @@
 | `arrow-storm.js` | `arrowStorm`: timer, `start` (needs archers and Greeks), `launchArrow` (from a random archer at a random Greek), `shieldsUp`, `dusk` |
 | `waves.js` | `persianWaves`: `start` (size and kind of wave n), `spawnOne`, `onLoss` → `rout` at `breakShare`, `onWhipped` (rallied men join the next wave), `pause` between waves, `nightfall` / `dawn`; on the last day every wave is a pincer: `spawnOne` puts `LAST_DAY_REAR_SHARE` of its men in the rear (`flank`, `WAVE_KINDS.rear` weights) |
 | `campaign.js` | `campaign`: `day`, `night`, `clock`, `darkness`, `timeLeft`, `lastDay`, `betrayalNight`; `nightfall` (Persians withdraw) and `dawn` (Greeks healed, next day) |
+| `player.js` | `player`: `enabled`, `toggle` (key 3), `summon` → `GroundUnit.deployHero`, input state (`keys`, `mouseX/Y` in world px, `striking`, `shield`, `takeLaneRequest`, `takeThrowRequest`), message |
 | `battle.js` | `GroundSpawner` (per team and lane, `SPAWN_INTERVAL[team]`; Persians get only slingers and archers), `battle` (`update`, `render`, `checkDefeat`, `restart`, `deployInitialForces`, `topScores`, `applySettings`, `handleResize`), main `loop`; the first battle deploys on the first frame |
 
 ## Flow
@@ -38,6 +39,9 @@ Persian infantry comes only in waves (`persianWaves`); each unit carries its `wa
 Days 1 and 2 last `DAY_LENGTH` s and end with a night of `NIGHT_LENGTH` s: `persianWaves.nightfall` sets every Persian `routing` (they leave the field), Persian spawners, waves and arrow storms stop, and the sky darkens to `NIGHT_DARKNESS`. At `dawn` every living Greek is healed. In the second night (`betrayalNight`) Ephialtes leads the Immortals over the mountain: a chain of torches crosses the ridge. On day `CAMPAIGN_DAYS` there is no night; at its dawn Leonidas dismisses the allies (the reserve shrinks by `ALLIES_DISMISSED_SHARE`), and every wave is a pincer: `LAST_DAY_REAR_SHARE` of its men spawn at `FLANK_SPAWN_X` with `flank = true` and attack the Greeks from behind.
 
 **Two-way fighting**: melee units turn to the nearest enemy on either side (`facing`) and step toward it (`advance(deltaTime, heading)`, `blockedByAlly(heading)`); a Greek may always step back toward an enemy behind him, but never forward past the hold line.
+
+## Leonidas (player)
+`GroundUnit.hero` marks Leonidas: `stats` returns `LEONIDAS_STATS`, he is always `legendary` (perks: aura, cleave, damage), and he is outside the reserve, the limits, the settings and the scoreboard. While `controlled` (`hero && player.enabled`), `update` calls `updatePlayer` instead of the AI; `shieldsUp` and `tryBlock` follow the shield key (`LEONIDAS_SHIELD_BLOCK`). His death sets `battle.leonidasFallen`; `battle.restart` summons him again if player mode is on. `Art.drawHeroMarker` and `Art.drawPlayer` draw the marker, health bar, crosshair and panel.
 
 ## Asymmetry and defeat
 `battle.greekReserve` starts at `GREEK_RESERVE` (300) and is decremented by every Greek deploy. `checkDefeat` sets `fallenTimer` once the reserve is empty and no Greek is alive. `Art.drawFallen` shows the result, and the game restarts after `RESTART_DELAY` or on `R`.

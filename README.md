@@ -19,6 +19,7 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 - **Counter-fire.** Slingers and archers shoot the enemy's slingers and archers first, when they can reach them.
 - **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
 - **"Our arrows will blot out the sun."** Every 14–20 s, all Persian archers loose a mass volley. The sky darkens, and the Greeks raise their shields overhead, stop and wait for it to pass. *"Then we shall fight in the shade."*
+- **Play as Leonidas.** Press `3` to take the field as the king: gold crest, a marker and a health bar over his head. Walk the whole pass, switch lanes, thrust with the spear (it hits two enemies), throw javelins where you aim and raise the shield to block almost anything. He is not taken from the reserve, but he lives only once per battle. Press `3` again and he fights on by himself.
 - **Legends.** Warriors who rack up kills are promoted, with a slow-motion banner:
 
   | Unit | Legend | Perk |
@@ -46,6 +47,13 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 | `F1` | Show shortcuts |
 | `1` | Toggle the scoreboard (best kills per unit type vs. kills needed for legend) |
 | `2` | Toggle the settings panel (how many of each unit can be alive at once, per side) |
+| `3` | Play as Leonidas (again — he fights on his own) |
+| `A` / `D` or `←` / `→` | Leonidas: step left / right |
+| `W` / `S` or `↑` / `↓` | Leonidas: lane up / down |
+| Mouse | Leonidas faces the cursor |
+| Left button (hold) | Leonidas: spear thrusts |
+| Right button | Leonidas: javelin at the cursor |
+| `Shift` / `Space` (hold) | Leonidas: shield (blocks 95%, no attacks, half speed) |
 | `R` | Start a new battle |
 
 ## Running
@@ -72,6 +80,7 @@ xdg-open index.html        # macOS: open index.html · Windows: start index.html
 | `js/waves.js` | Persian waves, morale, rout and the whips |
 | `js/campaign.js` | The three days: dusk, night, dawn, the betrayal and the attack from the rear |
 | `js/battle.js` | Spawners, the Greek reserve, defeat and restart, the update/render loop |
+| `js/player.js` | Player input and Leonidas (mode toggle, summon, keys and mouse) |
 | `js/settings.js`, `js/help.js` | Settings panel and help overlay |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the per-file API.

@@ -1,0 +1,149 @@
+'use strict';
+
+// Гравець — Леонід. Клавіша 3 вмикає/вимикає режим гравця (вимкнений — Леонід б'ється сам, як ШІ).
+// A/D або ←/→ — крок уздовж лінії, W/S або ↑/↓ — сусідня лінія, курсор — куди Леонід дивиться,
+// ЛКМ (утримання) — удари списом, ПКМ — дротик у точку курсора, Shift/Space (утримання) — щит.
+// Леонід один на бій: якщо загинув, до нового бою (R) його вже немає.
+const player = {
+    enabled: false,
+    // Курсор у світових координатах.
+    mouseX: 0,
+    mouseY: 0,
+    hasMouse: false,
+    keys: new Set(),
+    striking: false,
+    throwRequest: false,
+    laneRequest: 0,
+    laneTimer: 0,
+    message: '',
+    messageTimer: 0,
+
+    get left() {
+        return this.keys.has('a') || this.keys.has('arrowleft');
+    },
+
+    get right() {
+        return this.keys.has('d') || this.keys.has('arrowright');
+    },
+
+    get shield() {
+        return this.keys.has('shift') || this.keys.has(' ');
+    },
+
+    // Живий Леонід цього бою або undefined.
+    get leonidas() {
+        return battle.groundUnits.find(unit => unit.active && unit.hero);
+    },
+
+    toggle() {
+        this.enabled = !this.enabled;
+        this.striking = false;
+        this.throwRequest = false;
+
+        if (!this.enabled) {
+            this.say('PLAYER MODE OFF');
+        } else if (this.leonidas || this.summon()) {
+            this.say('YOU ARE LEONIDAS');
+        } else {
+            this.enabled = false;
+            this.say('LEONIDAS HAS FALLEN IN THIS BATTLE');
+        }
+    },
+
+    // Леонід стає в середню лінію позаду фаланги (раз на бій). Повертає його або null.
+    summon() {
+        if (battle.leonidasFallen || battle.over) {
+            return null;
+        }
+
+        return GroundUnit.deployHero(LEONIDAS_LANE, world.holdLine() - RANK_SPACING * 3);
+    },
+
+    say(text) {
+        this.message = text;
+        this.messageTimer = PLAYER_MESSAGE_TIME;
+    },
+
+    update(deltaTime) {
+        this.messageTimer = Math.max(0, this.messageTimer - deltaTime);
+        this.laneTimer = Math.max(0, this.laneTimer - deltaTime);
+    },
+
+    // Запит на зміну лінії (−1 угору, +1 униз) забирає той, хто ним скористався.
+    takeLaneRequest() {
+        const request = this.laneRequest;
+
+        this.laneRequest = 0;
+        return request;
+    },
+
+    takeThrowRequest() {
+        const request = this.throwRequest;
+
+        this.throwRequest = false;
+        return request;
+    }
+};
+
+window.addEventListener('mousemove', event => {
+    player.mouseX = event.clientX / world.scale;
+    player.mouseY = event.clientY / world.scale;
+    player.hasMouse = true;
+});
+
+window.addEventListener('mousedown', event => {
+    if (!player.enabled) {
+        return;
+    }
+
+    if (event.button === 0) {
+        player.striking = true;
+    } else if (event.button === 2) {
+        player.throwRequest = true;
+    }
+});
+
+window.addEventListener('mouseup', event => {
+    if (event.button === 0) {
+        player.striking = false;
+    }
+});
+
+window.addEventListener('blur', () => {
+    player.striking = false;
+    player.keys.clear();
+});
+
+// Права кнопка — дротик, тож меню браузера в режимі гравця не потрібне.
+window.addEventListener('contextmenu', event => {
+    if (player.enabled) {
+        event.preventDefault();
+    }
+});
+
+window.addEventListener('keydown', event => {
+    const key = event.key.toLowerCase();
+
+    if (player.enabled && [' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+        // Щоб сторінка не прокручувалась.
+        event.preventDefault();
+    }
+
+    player.keys.add(key);
+
+    if (event.repeat) {
+        return;
+    }
+
+    if (key === '3') {
+        player.toggle();
+    } else if (key === 'w' || key === 'arrowup') {
+        player.laneRequest = -1;
+    } else if (key === 's' || key === 'arrowdown') {
+        player.laneRequest = 1;
+    }
+});
+
+window.addEventListener('keyup', event => {
+    player.keys.delete(event.key.toLowerCase());
+});

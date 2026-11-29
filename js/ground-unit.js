@@ -33,10 +33,17 @@ class GroundUnit {
         this.flank = false;
         // Куди воїн дивиться і рухається: 1 — праворуч, -1 — ліворуч (до найближчого ворога).
         this.facing = 1;
+        // Леонід (герой гравця): власні параметри LEONIDAS_STATS, завжди легенда.
+        this.hero = false;
     }
 
     get stats() {
-        return UNIT_STATS[this.team][this.type];
+        return this.hero ? LEONIDAS_STATS : UNIT_STATS[this.team][this.type];
+    }
+
+    // Леонідом зараз керує гравець.
+    get controlled() {
+        return this.hero && player.enabled;
     }
 
     // Напрямок наступу: Греки йдуть праворуч, Перси ліворуч, а загін з обходу — праворуч, з тилу.
@@ -54,7 +61,12 @@ class GroundUnit {
     }
 
     // Греки ближнього бою тримають щити над головою, поки летить «хмара стріл».
+    // Леонід під керуванням гравця піднімає щит, коли гравець тримає Shift/Space.
     get shieldsUp() {
+        if (this.controlled) {
+            return player.shield;
+        }
+
         return this.team === GREEKS && this.melee && battle.arrowStorm.shieldsUp;
     }
 
@@ -82,7 +94,7 @@ class GroundUnit {
 
         const limit = settings.limit(team, type);
         const alive = battle.groundUnits.filter(candidate =>
-            candidate.active && candidate.team === team && candidate.type === type).length;
+            candidate.active && !candidate.hero && candidate.team === team && candidate.type === type).length;
 
         if (alive >= limit) {
             return null;
@@ -103,8 +115,26 @@ class GroundUnit {
         return unit;
     }
 
+    // Леонід: поза резервом і лімітами, одразу легенда з повним здоров'ям.
+    static deployHero(lane, x) {
+        const unit = battle.groundUnits.find(candidate => !candidate.active);
+
+        if (!unit) {
+            return null;
+        }
+
+        unit.spawn(GREEKS, ELITE, lane, x, 0, false);
+        unit.hero = true;
+        unit.legendary = true;
+        unit.health = LEONIDAS_STATS.health;
+        spawnLegendEffect(unit.x, unit.y, LEONIDAS_STATS.name);
+
+        return unit;
+    }
+
     spawn(team, type, lane, initialPosition, waveId, flank) {
         this.active = true;
+        this.hero = false;
         this.generation++;
         this.team = team;
         this.type = type;
@@ -154,6 +184,10 @@ class GroundUnit {
     tryBlock(kind) {
         if (this.stats.block === 0 || this.routing) {
             return false;
+        }
+
+        if (this.controlled && player.shield) {
+            return Math.random() < LEONIDAS_SHIELD_BLOCK;
         }
 
         const block = Math.min(BLOCK_CAP, this.stats.block + this.auraBonus() + this.phalanxBonus());
@@ -206,6 +240,11 @@ class GroundUnit {
 
         this.kills += value;
 
+        if (this.hero) {
+            battle.leonidasKills = this.kills;
+            return;
+        }
+
         if (!this.legendary && this.kills >= this.stats.legend.kills) {
             this.becomeLegend();
         }
@@ -225,6 +264,13 @@ class GroundUnit {
         if (this.team === PERSIANS) {
             battle.persiansSlain++;
             persianWaves.onLoss(this);
+        }
+
+        if (this.hero) {
+            battle.leonidasFallen = true;
+            player.enabled = false;
+            player.striking = false;
+            spawnBanner(this.x, this.y - 45, 'LEONIDAS HAS FALLEN', LEGEND_COLOR, WAVE_BANNER_LIFE);
         }
     }
 
@@ -249,7 +295,9 @@ class GroundUnit {
             this.phalanx = this.countPhalanx();
         }
 
-        if (this.routing) {
+        if (this.controlled) {
+            this.updatePlayer(deltaTime);
+        } else if (this.routing) {
             this.updateRout(deltaTime);
         } else if (this.melee) {
             this.updateMelee(deltaTime);
@@ -288,6 +336,59 @@ class GroundUnit {
             } else if (this.isPressedToSea() && Math.random() < PRESS_DROWN_RATE * deltaTime) {
                 this.drown();
             }
+        }
+    }
+
+    // --- Player (Leonidas) ------------------------------------------------
+
+    // Леонід під керуванням гравця: крок A/D, лінія W/S, погляд за курсором, удар ЛКМ, дротик ПКМ, щит Shift/Space.
+    // Ходить усім проходом (від тилу до табору), обмеження лінії утримання на нього не діє.
+    updatePlayer(deltaTime) {
+        // Запит на зміну лінії чекає, доки мине LANE_SWITCH_TIME після попередньої.
+        const laneStep = player.laneTimer === 0 ? player.takeLaneRequest() : 0;
+
+        if (laneStep) {
+            this.lane = clamp(this.lane + laneStep, 0, LANE_OFFSETS.length - 1);
+            this.y = world.laneLevel(this.lane);
+            player.laneTimer = LANE_SWITCH_TIME;
+        }
+
+        if (player.hasMouse) {
+            this.facing = player.mouseX >= this.x ? 1 : -1;
+        }
+
+        const step = (player.right ? 1 : 0) - (player.left ? 1 : 0);
+
+        if (step !== 0) {
+            const speed = this.stats.speed * (player.shield ? LEONIDAS_SHIELD_SPEED : 1);
+
+            this.x = clamp(this.x + step * speed * deltaTime, FLANK_SPAWN_X, world.width - 40);
+            this.moving = true;
+        }
+
+        const victims = this.findGroundTargets(this.stats.range, this.perk.cleave)
+            .filter(enemy => Math.sign(enemy.x - this.x) === this.facing);
+
+        this.aimAngle = victims.length > 0
+            ? Math.atan2(Movement.aimPointY(victims[0]) - (this.y + SPEAR_SHOULDER_Y), victims[0].x - this.x)
+            : (this.facing === 1 ? 0 : Math.PI);
+
+        // Удар списом можна робити й у порожнечу: анімація є, шкоди немає.
+        if (player.striking && !player.shield && this.reload <= 0) {
+            this.reload = this.stats.reload;
+            this.strikeTimer = STRIKE_TIME;
+
+            for (const victim of victims) {
+                victim.takeDamage(this.perk.damage, this, 'melee');
+            }
+        }
+
+        if (player.takeThrowRequest() && !player.shield && this.javelinReload <= 0) {
+            const handY = this.y - 12;
+            const targetY = world.laneLevel(this.lane) - UNIT_HIT_CENTER_Y;
+
+            this.javelinReload = LEONIDAS_JAVELIN_RELOAD;
+            this.launchJavelin(player.mouseX - this.x, targetY - handY, this.lane, LEONIDAS_JAVELIN_DAMAGE);
         }
     }
 
@@ -351,22 +452,28 @@ class GroundUnit {
         }
 
         const handY = this.y - 12;
-        const shot = Movement.javelinShot(target.x - this.x, Movement.aimPointY(target) - handY);
 
         this.javelinReload = JAVELIN_RELOAD + Math.random() * 2;
+        this.launchJavelin(target.x - this.x, Movement.aimPointY(target) - handY, target.lane, JAVELIN_DAMAGE);
+    }
+
+    // Кидок дротика з руки на відстань dx (по горизонталі) і dy (по вертикалі) у лінію lane.
+    launchJavelin(dx, dy, lane, damage) {
+        const shot = Movement.javelinShot(dx, dy);
+
         this.throwTimer = STRIKE_TIME * 1.5;
 
         Projectile.fire({
             x: this.x + this.facing * 4,
-            y: handY,
+            y: this.y - 12,
             velocityX: shot.velocityX,
             velocityY: shot.velocityY,
             gravity: shot.gravity,
             team: this.team,
             owner: this,
-            damage: JAVELIN_DAMAGE,
+            damage,
             kind: 'javelin',
-            targetLane: target.lane,
+            targetLane: lane,
             life: 3
         });
     }
