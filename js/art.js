@@ -664,7 +664,7 @@ const Art = {
         if (days.night) {
             status = `NIGHT ${days.day}  ·  DAWN IN ${Math.ceil(days.timeLeft)}`;
         } else {
-            status = `DAY ${days.day}  ·  ` + (days.lastDay ? 'LAST STAND' : 'DUSK IN ' + this.formatTime(days.timeLeft));
+            status = `DAY ${days.day}  ·  ` + (days.lastDay ? 'HOLD ' : 'DUSK IN ') + this.formatTime(days.timeLeft);
 
             if (waves.number > 0 && waves.pause > 0 && Number.isFinite(waves.pause)) {
                 status += `  ·  WAVE ${waves.number + 1} IN ${Math.ceil(waves.pause)}`;
@@ -684,10 +684,11 @@ const Art = {
         context.restore();
     },
 
-    // Прохід упав: підсумок бою й епітафія Симоніда.
-    drawFallen() {
+    // Кінець бою: поразка (епітафія Симоніда) або перемога (Ксеркс відступає), з підсумком.
+    drawResult() {
         const centerX = world.width / 2;
         const centerY = world.height * 0.32;
+        const won = battle.victory;
 
         context.save();
         context.globalAlpha = 0.75;
@@ -697,22 +698,31 @@ const Art = {
         context.textAlign = 'center';
 
         context.font = 'bold 30px monospace';
-        context.fillStyle = TEAM_COLORS[GREEKS];
-        context.fillText('THE HOT GATES HAVE FALLEN', centerX, centerY);
+        context.fillStyle = won ? LEGEND_COLOR : TEAM_COLORS[GREEKS];
+        context.fillText(won ? 'THE HOT GATES HOLD' : 'THE HOT GATES HAVE FALLEN', centerX, centerY);
+
+        const outcome = won
+            ? `Held all ${CAMPAIGN_DAYS} days`
+            : `Fell on day ${battle.campaign.day} of ${CAMPAIGN_DAYS}`;
+        const leonidas = battle.leonidasFallen || player.leonidas ? `  ·  Leonidas: ${battle.leonidasKills} kills` : '';
 
         context.font = 'bold 16px monospace';
         context.fillStyle = '#d8d0c0';
-        context.fillText(`Fell on day ${battle.campaign.day} of ${CAMPAIGN_DAYS}  ·  held ${this.formatTime(battle.elapsed)}` +
-            `  ·  waves: ${battle.waves.number}`, centerX, centerY + 34);
-        const leonidas = battle.leonidasFallen || player.leonidas ? `  ·  Leonidas: ${battle.leonidasKills} kills` : '';
-
+        context.fillText(`${outcome}  ·  held ${this.formatTime(battle.elapsed)}  ·  waves: ${battle.waves.number}`,
+            centerX, centerY + 34);
         context.fillText(`Persians slain: ${battle.persiansSlain} (${battle.persiansDrowned} drowned)${leonidas}`,
             centerX, centerY + 54);
 
         context.font = 'italic 14px monospace';
         context.fillStyle = '#a89c88';
-        context.fillText('"Go tell the Spartans, stranger passing by,', centerX, centerY + 84);
-        context.fillText('that here, obedient to their laws, we lie."  — Simonides', centerX, centerY + 102);
+
+        if (won) {
+            context.fillText('Xerxes turns his host back from the pass.', centerX, centerY + 84);
+            context.fillText('"Come and take them."  — Leonidas (Plutarch)', centerX, centerY + 102);
+        } else {
+            context.fillText('"Go tell the Spartans, stranger passing by,', centerX, centerY + 84);
+            context.fillText('that here, obedient to their laws, we lie."  — Simonides', centerX, centerY + 102);
+        }
 
         context.font = 'bold 13px monospace';
         context.fillStyle = TEAM_COLORS[GREEKS];

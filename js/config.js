@@ -135,10 +135,12 @@ const LEONIDAS_JAVELIN_RELOAD = 2.5;
 const LEONIDAS_JAVELIN_DAMAGE = 3;
 const LEONIDAS_LANE = 1;
 // Біля свого війська Леонід відновлюється: LEONIDAS_REGEN HP/с, коли поруч (|dx| < LEONIDAS_REGEN_RADIUS,
-// своя або сусідня лінія) щонайменше LEONIDAS_REGEN_ALLIES живих Греків.
+// своя або сусідня лінія) щонайменше LEONIDAS_REGEN_ALLIES живих Греків і його не ранили LEONIDAS_REGEN_DELAY с
+// (щоб відновитися, треба відійти з першої шеренги за спини своїх).
 const LEONIDAS_REGEN = 1.5;
 const LEONIDAS_REGEN_RADIUS = 45;
 const LEONIDAS_REGEN_ALLIES = 2;
+const LEONIDAS_REGEN_DELAY = 3;
 const LANE_SWITCH_TIME = 0.25;
 const PLAYER_MESSAGE_TIME = 2.5;
 
@@ -211,6 +213,8 @@ const NIGHT_DARKNESS = 0.62;
 const FLANK_SPAWN_X = 40;
 // На світанку останнього дня Леонід відпускає союзників (Геродот, VII.220): резерв Греків зменшується на цю частку.
 const ALLIES_DISMISSED_SHARE = 0.4;
+// Перемога: якщо Греки протрималися весь останній день (LAST_DAY_LENGTH с), Ксеркс відступає.
+const LAST_DAY_LENGTH = 330;
 const CAMPFIRE_COLORS = ['#ffe65a', '#ff9a3a', '#ff5a28'];
 const TORCH_COUNT = 14;
 

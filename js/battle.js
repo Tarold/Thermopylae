@@ -44,8 +44,10 @@ const battle = {
     leonidasFallen: false,
     leonidasKills: 0,
     elapsed: 0,
-    // Прохід упав: секунд до автоматичного перезапуску (0 — бій триває).
+    // Бій скінчився (прохід упав або вистояв): секунд до автоматичного перезапуску (0 — бій триває).
     fallenTimer: 0,
+    // Греки протрималися останній день — перемога.
+    victory: false,
     spawners: Array.from({ length: LANE_OFFSETS.length * 2 }, (_, index) =>
         new GroundSpawner(index % 2, Math.floor(index / 2))),
 
@@ -72,7 +74,8 @@ const battle = {
 
         for (const spawner of this.spawners) {
             // Уночі перський табір нікого не висилає.
-            if (!(this.campaign.night && spawner.team === PERSIANS)) {
+            // Після перемоги — теж: Ксеркс відступає.
+            if (!((this.campaign.night || this.victory) && spawner.team === PERSIANS)) {
                 spawner.update(deltaTime);
             }
         }
@@ -117,6 +120,14 @@ const battle = {
         }
 
         this.fallenTimer = RESTART_DELAY;
+    },
+
+    // Греки вистояли останній день: Перси відходять, бій закінчується перемогою.
+    win() {
+        this.victory = true;
+        this.fallenTimer = RESTART_DELAY;
+        this.waves.nightfall();
+        spawnBanner(world.width / 2, world.height * 0.25, 'XERXES TURNS BACK', LEGEND_COLOR, WAVE_BANNER_LIFE);
     },
 
     render(time) {
@@ -173,7 +184,7 @@ const battle = {
         }
 
         if (this.over) {
-            Art.drawFallen();
+            Art.drawResult();
         }
     },
 
@@ -240,6 +251,7 @@ const battle = {
         this.leonidasKills = 0;
         this.elapsed = 0;
         this.fallenTimer = 0;
+        this.victory = false;
         this.slowTimer = 0;
         this.deployInitialForces();
 

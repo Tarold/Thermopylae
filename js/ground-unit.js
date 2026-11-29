@@ -36,6 +36,8 @@ class GroundUnit {
         // Леонід (герой гравця): власні параметри LEONIDAS_STATS, завжди легенда; regenerating — зараз лікується.
         this.hero = false;
         this.regenerating = false;
+        // Секунд від останнього поранення (для лікування Леоніда).
+        this.sinceWound = 0;
     }
 
     get stats() {
@@ -169,6 +171,7 @@ class GroundUnit {
         }
 
         this.health -= amount;
+        this.sinceWound = 0;
         spawnBlood(this.x, this.y - 8, -this.facing, 3);
 
         if (this.health <= 0) {
@@ -216,8 +219,10 @@ class GroundUnit {
         return bonus;
     }
 
-    // Леонід біля свого війська повільно відновлює здоров'я (до максимуму).
+    // Леонід біля свого війська, якщо його кілька секунд не ранили, повільно відновлює здоров'я (до максимуму).
     regenerate(deltaTime) {
+        this.sinceWound += deltaTime;
+
         let allies = 0;
 
         for (const ally of battle.groundUnits) {
@@ -227,7 +232,8 @@ class GroundUnit {
             }
         }
 
-        this.regenerating = allies >= LEONIDAS_REGEN_ALLIES && this.health < LEONIDAS_STATS.health;
+        this.regenerating = allies >= LEONIDAS_REGEN_ALLIES && this.sinceWound >= LEONIDAS_REGEN_DELAY &&
+            this.health < LEONIDAS_STATS.health;
 
         if (this.regenerating) {
             this.health = Math.min(LEONIDAS_STATS.health, this.health + LEONIDAS_REGEN * deltaTime);

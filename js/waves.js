@@ -147,8 +147,8 @@ const persianWaves = {
 
     // Утікач добіг до табору: батіг повертає його в строй (з шансом ROUT_RALLY_SHARE).
     onWhipped(unit) {
-        // Уночі й у загоні з обходу батогів немає: воїн просто зникає з поля.
-        if (campaign.night || unit.flank) {
+        // Уночі, після перемоги Греків і в загоні з обходу батогів немає: воїн просто зникає з поля.
+        if (campaign.night || battle.victory || unit.flank) {
             return;
         }
 

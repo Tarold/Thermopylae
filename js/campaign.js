@@ -15,9 +15,11 @@ const campaign = {
         return this.day === CAMPAIGN_DAYS;
     },
 
-    // Скільки секунд лишилося до ночі (або до світанку).
+    // Скільки секунд лишилося до ночі, до світанку або (в останній день) до перемоги.
     get timeLeft() {
-        return Math.max(0, (this.night ? NIGHT_LENGTH : DAY_LENGTH) - this.clock);
+        const length = this.night ? NIGHT_LENGTH : this.lastDay ? LAST_DAY_LENGTH : DAY_LENGTH;
+
+        return Math.max(0, length - this.clock);
     },
 
     // Ніч, коли Безсмертні йдуть стежкою через гору.
@@ -38,7 +40,9 @@ const campaign = {
         this.darkness += (target - this.darkness) * Math.min(1, deltaTime * 1.5);
         this.clock += deltaTime;
 
-        if (!this.night && !this.lastDay && this.clock >= DAY_LENGTH) {
+        if (!this.night && this.lastDay && this.clock >= LAST_DAY_LENGTH) {
+            battle.win();
+        } else if (!this.night && !this.lastDay && this.clock >= DAY_LENGTH) {
             this.nightfall();
         } else if (this.night && this.clock >= NIGHT_LENGTH) {
             this.dawn();

@@ -62,7 +62,7 @@ const arrowStorm = {
     start() {
         const archers = this.units(PERSIANS, ARCHER);
 
-        if (campaign.night || archers.length === 0 || this.units(GREEKS).length === 0) {
+        if (campaign.night || battle.over || archers.length === 0 || this.units(GREEKS).length === 0) {
             this.timer = ARROW_STORM_RETRY;
             return;
         }
