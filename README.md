@@ -19,7 +19,7 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 - **Counter-fire.** Slingers and archers shoot the enemy's slingers and archers first, when they can reach them.
 - **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
 - **"Our arrows will blot out the sun."** Every 14–20 s, all Persian archers loose a mass volley. The sky darkens, and the Greeks raise their shields overhead, stop and wait for it to pass. *"Then we shall fight in the shade."*
-- **Play as Leonidas.** Press `3` to take the field as the king: gold crest, a marker and a health bar over his head. Walk the whole pass, switch lanes, thrust with the spear (it hits two enemies), throw javelins where you aim and raise the shield to block almost anything. He is not taken from the reserve, but he lives only once per battle. Press `3` again and he fights on by himself.
+- **Play as Leonidas.** Press `3` to take the field as the king: gold crest, a marker and a health bar over his head. Walk the whole pass, switch lanes, thrust with the spear (it hits two enemies), throw a spear where you aim and raise the shield to block almost anything. Next to his men (two Greeks close by) he slowly heals. He is not taken from the reserve, but he lives only once per battle. Press `3` again and he fights on by himself.
 - **Legends.** Warriors who rack up kills are promoted, with a slow-motion banner:
 
   | Unit | Legend | Perk |
@@ -52,7 +52,7 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 | `W` / `S` or `↑` / `↓` | Leonidas: lane up / down |
 | Mouse | Leonidas faces the cursor |
 | Left button (hold) | Leonidas: spear thrusts |
-| Right button | Leonidas: javelin at the cursor |
+| Right button | Leonidas: throw a spear at the cursor |
 | `Shift` / `Space` (hold) | Leonidas: shield (blocks 95%, no attacks, half speed) |
 | `R` | Start a new battle |
 

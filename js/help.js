@@ -9,7 +9,7 @@ const HELP_LINES = [
     ['A / D', 'step left / right'],
     ['W / S', 'lane up / down'],
     ['LMB', 'spear (hold)'],
-    ['RMB', 'javelin at cursor'],
+    ['RMB', 'throw spear at cursor'],
     ['Shift', 'shield (hold)'],
     ['R', 'new battle']
 ];

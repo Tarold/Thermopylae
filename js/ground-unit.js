@@ -33,8 +33,9 @@ class GroundUnit {
         this.flank = false;
         // Куди воїн дивиться і рухається: 1 — праворуч, -1 — ліворуч (до найближчого ворога).
         this.facing = 1;
-        // Леонід (герой гравця): власні параметри LEONIDAS_STATS, завжди легенда.
+        // Леонід (герой гравця): власні параметри LEONIDAS_STATS, завжди легенда; regenerating — зараз лікується.
         this.hero = false;
+        this.regenerating = false;
     }
 
     get stats() {
@@ -215,6 +216,24 @@ class GroundUnit {
         return bonus;
     }
 
+    // Леонід біля свого війська повільно відновлює здоров'я (до максимуму).
+    regenerate(deltaTime) {
+        let allies = 0;
+
+        for (const ally of battle.groundUnits) {
+            if (ally !== this && ally.active && ally.team === GREEKS && Math.abs(ally.lane - this.lane) <= 1 &&
+                Math.abs(ally.x - this.x) < LEONIDAS_REGEN_RADIUS) {
+                allies++;
+            }
+        }
+
+        this.regenerating = allies >= LEONIDAS_REGEN_ALLIES && this.health < LEONIDAS_STATS.health;
+
+        if (this.regenerating) {
+            this.health = Math.min(LEONIDAS_STATS.health, this.health + LEONIDAS_REGEN * deltaTime);
+        }
+    }
+
     phalanxBonus() {
         return Math.min(this.phalanx, PHALANX_MAX_ALLIES) * PHALANX_BLOCK_PER_ALLY;
     }
@@ -293,6 +312,10 @@ class GroundUnit {
 
         if (this.team === GREEKS && this.melee) {
             this.phalanx = this.countPhalanx();
+        }
+
+        if (this.hero) {
+            this.regenerate(deltaTime);
         }
 
         if (this.controlled) {

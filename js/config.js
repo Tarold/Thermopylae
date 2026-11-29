@@ -134,6 +134,11 @@ const LEONIDAS_SHIELD_SPEED = 0.5;
 const LEONIDAS_JAVELIN_RELOAD = 2.5;
 const LEONIDAS_JAVELIN_DAMAGE = 3;
 const LEONIDAS_LANE = 1;
+// Біля свого війська Леонід відновлюється: LEONIDAS_REGEN HP/с, коли поруч (|dx| < LEONIDAS_REGEN_RADIUS,
+// своя або сусідня лінія) щонайменше LEONIDAS_REGEN_ALLIES живих Греків.
+const LEONIDAS_REGEN = 1.5;
+const LEONIDAS_REGEN_RADIUS = 45;
+const LEONIDAS_REGEN_ALLIES = 2;
 const LANE_SWITCH_TIME = 0.25;
 const PLAYER_MESSAGE_TIME = 2.5;
 

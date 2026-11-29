@@ -478,9 +478,10 @@ const Art = {
         }
 
         if (player.enabled && leonidas) {
-            const javelin = leonidas.javelinReload > 0 ? leonidas.javelinReload.toFixed(1) + 's' : 'READY';
+            const spear = leonidas.javelinReload > 0 ? leonidas.javelinReload.toFixed(1) + 's' : 'READY';
             const status = `♛ LEONIDAS  HP ${Math.ceil(leonidas.health)}/${LEONIDAS_STATS.health}` +
-                `  KILLS ${leonidas.kills}  JAVELIN ${javelin}` + (player.shield ? '  [SHIELD]' : '');
+                (leonidas.regenerating ? ' (+)' : '') +
+                `  KILLS ${leonidas.kills}  SPEAR THROW ${spear}` + (player.shield ? '  [SHIELD]' : '');
 
             context.font = 'bold 13px monospace';
             context.textAlign = 'left';
