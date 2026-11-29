@@ -4,6 +4,8 @@ An ASCII auto-battler on an HTML5 canvas: 300 Greeks hold the Hot Gates against 
 
 Written in plain JavaScript, with no frameworks, no build step and no dependencies.
 
+**[▶ Play in the browser](https://tarold.github.io/Thermopylae/)**
+
 ## How the battle plays
 
 - **The pass.** Three lanes squeezed between the cliffs of Mount Kallidromos and the Malian Gulf. The Phocian Wall stands behind the Greeks, and the Persian camp sits on the right.
@@ -46,7 +48,7 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 
 ## Running
 
-There is nothing to install. Clone the repository and open `index.html` in a browser.
+Play online at **https://tarold.github.io/Thermopylae/**, or run it locally. There is nothing to install: clone the repository and open `index.html` in a browser.
 
 ```bash
 git clone https://github.com/Tarold/Thermopylae.git
