@@ -14,7 +14,8 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 - **Persian waves.** Xerxes throws in one contingent after another: *Medes and Kissians*, growing with every wave, and every fourth wave *the Immortals*. Slingers and archers keep coming from the camp between waves.
 - **Morale and rout.** When half of a wave has fallen (three quarters for the Immortals), the rest break and run back to camp with their backs to the spears, unable to block. At the camp the officers' whips drive most of them back into the next wave.
 - **Press into the sea.** On the lane by the gulf, men crammed in the Persian column are sometimes pushed into the water and drown.
-- **Asymmetry.** The Greeks have a finite reserve of **300**, and each reinforcement takes one man from it. The Persians have no end. When the reserve is spent and the pass is empty, the Hot Gates fall. The game then shows how long you held, how many waves came and how many Persians fell (and drowned), and starts a new battle.
+- **Three days.** As in Herodotus, the battle lasts three days. Days 1 and 2 end at dusk: the Persians withdraw to their camp, campfires burn, and at dawn the surviving Greeks are rested and whole again. In the second night a chain of torches crosses the mountain: *Ephialtes leads the Immortals over the path*. On day 3 there is no night: every other wave of Immortals comes **from the rear**, by the Phocian Wall, and the Greeks turn to fight on both sides until the last man.
+- **Asymmetry.** The Greeks have a finite reserve of **300**, and each reinforcement takes one man from it. The Persians have no end. When the reserve is spent and the pass is empty, the Hot Gates fall. The game then shows on which day the pass fell, how long you held, how many waves came and how many Persians fell (and drowned), and starts a new battle.
 - **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
 - **"Our arrows will blot out the sun."** Every 24–36 s, all Persian archers loose a mass volley. The sky darkens, and the Greeks raise their shields overhead, stop and wait for it to pass. *"Then we shall fight in the shade."*
 - **Legends.** Warriors who rack up kills are promoted, with a slow-motion banner:
@@ -68,6 +69,7 @@ xdg-open index.html        # macOS: open index.html · Windows: start index.html
 | `js/ground-unit.js` | Warriors: melee and ranks, phalanx, rout, press into the sea, javelins, ranged fire, shield blocks, legends |
 | `js/arrow-storm.js` | The Persian mass volley |
 | `js/waves.js` | Persian waves, morale, rout and the whips |
+| `js/campaign.js` | The three days: dusk, night, dawn, the betrayal and the attack from the rear |
 | `js/battle.js` | Spawners, the Greek reserve, defeat and restart, the update/render loop |
 | `js/settings.js`, `js/help.js` | Settings panel and help overlay |
 

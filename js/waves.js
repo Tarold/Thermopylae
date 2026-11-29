@@ -15,6 +15,8 @@ const persianWaves = {
     // Скільки утікачів батоги повернули в строй: вони додаються до наступної хвилі.
     rallied: 0,
     pause: WAVE_FIRST_DELAY,
+    // Скільки хвиль уже було сьогодні (на день 3 непарні хвилі йдуть з тилу).
+    dayWave: 0,
 
     reset() {
         this.number = 0;
@@ -25,9 +27,34 @@ const persianWaves = {
         this.broken = false;
         this.rallied = 0;
         this.pause = WAVE_FIRST_DELAY;
+        this.dayWave = 0;
+    },
+
+    // Ніч: нові воїни не виходять, усі Перси відходять у табір (а загін з обходу — у гори).
+    nightfall() {
+        this.spawnLeft = 0;
+        this.broken = true;
+        this.pause = Infinity;
+
+        for (const unit of battle.groundUnits) {
+            if (unit.active && unit.team === PERSIANS) {
+                unit.routing = true;
+            }
+        }
+    },
+
+    // Світанок: перша хвиля нового дня — після короткої паузи; утікачі минулого дня вже не повертаються.
+    dawn() {
+        this.pause = WAVE_FIRST_DELAY;
+        this.rallied = 0;
+        this.dayWave = 0;
     },
 
     update(deltaTime) {
+        if (campaign.night) {
+            return;
+        }
+
         if (this.pause > 0) {
             this.pause -= deltaTime;
 
@@ -55,10 +82,16 @@ const persianWaves = {
 
     start() {
         this.number++;
-        this.kind = this.number % WAVE_IMMORTALS_EVERY === 0 ? WAVE_KINDS.immortals : WAVE_KINDS.levy;
+        this.dayWave++;
+
+        if (campaign.lastDay && this.dayWave % 2 === 1) {
+            this.kind = WAVE_KINDS.rear;
+        } else {
+            this.kind = this.number % WAVE_IMMORTALS_EVERY === 0 ? WAVE_KINDS.immortals : WAVE_KINDS.levy;
+        }
 
         const base = Math.min(WAVE_MAX_SIZE, WAVE_BASE_SIZE + WAVE_GROWTH * (this.number - 1));
-        const scale = this.kind === WAVE_KINDS.immortals ? WAVE_IMMORTALS_SIZE : 1;
+        const scale = this.kind === WAVE_KINDS.levy ? 1 : WAVE_IMMORTALS_SIZE;
 
         this.size = Math.round(base * scale) + this.rallied;
         this.rallied = 0;
@@ -77,7 +110,7 @@ const persianWaves = {
         const type = Math.random() < this.kind.weights[0] ? INFANTRY : ELITE;
         const lane = Math.floor(Math.random() * LANE_OFFSETS.length);
 
-        if (GroundUnit.deploy(PERSIANS, type, lane, null, this.number)) {
+        if (GroundUnit.deploy(PERSIANS, type, lane, null, this.number, Boolean(this.kind.flank))) {
             this.spawnLeft--;
         }
     },
@@ -118,6 +151,11 @@ const persianWaves = {
 
     // Утікач добіг до табору: батіг повертає його в строй (з шансом ROUT_RALLY_SHARE).
     onWhipped(unit) {
+        // Уночі й у загоні з обходу батогів немає: воїн просто зникає з поля.
+        if (campaign.night || unit.flank) {
+            return;
+        }
+
         spawnWhipCrack(unit.x, unit.y - 16);
 
         if (Math.random() < ROUT_RALLY_SHARE) {

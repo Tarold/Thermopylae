@@ -172,17 +172,12 @@ const Art = {
     // --- Warriors ----------------------------------------------------------
 
     drawGroundUnit(unit, time) {
-        const direction = unit.direction;
+        const direction = unit.facing;
         const scale = LANE_SCALES[unit.lane] * (unit.type === ELITE ? 1.08 : 1);
 
         context.save();
         context.translate(unit.x, unit.y);
         context.scale(scale, scale);
-
-        // Утікач розвертається спиною до ворога.
-        if (unit.routing) {
-            context.scale(-1, 1);
-        }
 
         if (unit.legendary) {
             context.shadowColor = LEGEND_COLOR;
@@ -243,7 +238,7 @@ const Art = {
             return;
         }
 
-        const direction = unit.direction;
+        const direction = unit.facing;
         const spartiate = unit.type === ELITE;
 
         context.fillRect(-4, -14, 8, 3);
@@ -280,7 +275,7 @@ const Art = {
 
         context.beginPath();
         context.moveTo(-4, -12);
-        context.quadraticCurveTo(-1 * unit.direction, -19, 4, -12);
+        context.quadraticCurveTo(-1 * unit.facing, -19, 4, -12);
         context.fill();
     },
 
@@ -525,6 +520,54 @@ const Art = {
         context.restore();
     },
 
+    // Ніч (strength 0..1): багаття біля грецької стіни й у перському таборі, а в ніч зради —
+    // ланцюжок смолоскипів Безсмертних, що йде гірським хребтом справа наліво.
+    drawNight(time, strength) {
+        const fires = [
+            world.basePosition(GREEKS) - 20,
+            world.basePosition(GREEKS) + 30,
+            world.width - 64,
+            world.width - 112,
+            world.width - 160
+        ];
+
+        context.save();
+        context.font = SPRITE_FONT;
+        context.textAlign = 'center';
+        context.globalAlpha = strength;
+
+        fires.forEach((x, index) => {
+            const flicker = Math.floor(time * 9 + index * 3) % CAMPFIRE_COLORS.length;
+
+            context.fillStyle = CAMPFIRE_COLORS[flicker];
+            context.shadowColor = CAMPFIRE_COLORS[1];
+            context.shadowBlur = 14;
+            context.fillText(flicker === 0 ? '^' : '*', x, this.cliffBase() + 8);
+            context.fillStyle = '#5a3a20';
+            context.shadowBlur = 0;
+            context.fillText('==', x, this.cliffBase() + 16);
+        });
+
+        if (campaign.betrayalNight) {
+            const progress = campaign.clock / NIGHT_LENGTH;
+            const head = world.width * (0.95 - 0.9 * progress);
+
+            context.fillStyle = CAMPFIRE_COLORS[1];
+            context.shadowColor = CAMPFIRE_COLORS[1];
+            context.shadowBlur = 8;
+
+            for (let index = 0; index < TORCH_COUNT; index++) {
+                const x = head + index * 16;
+
+                if (x > 0 && x < world.width) {
+                    context.fillText('.', x, this.ridgeY(x) - 2 + Math.sin(time * 6 + index) * 1.5);
+                }
+            }
+        }
+
+        context.restore();
+    },
+
     // Затемнення неба під «хмарою стріл».
     drawDusk(amount) {
         context.save();
@@ -553,17 +596,24 @@ const Art = {
         context.fillText(`Λ ${battle.greekReserve}/${GREEK_RESERVE}  ⚔ ${greeksInPass}`, 12, 10);
 
         const waves = battle.waves;
-        let wave = '';
+        const days = battle.campaign;
+        let status;
 
-        if (waves.number > 0 && waves.pause > 0) {
-            wave = `  ·  WAVE ${waves.number + 1} IN ${Math.ceil(waves.pause)}`;
-        } else if (waves.number > 0) {
-            wave = `  ·  WAVE ${waves.number}` + (waves.broken ? ' FLEES' : '');
+        if (days.night) {
+            status = `NIGHT ${days.day}  ·  DAWN IN ${Math.ceil(days.timeLeft)}`;
+        } else {
+            status = `DAY ${days.day}  ·  ` + (days.lastDay ? 'LAST STAND' : 'DUSK IN ' + this.formatTime(days.timeLeft));
+
+            if (waves.number > 0 && waves.pause > 0 && Number.isFinite(waves.pause)) {
+                status += `  ·  WAVE ${waves.number + 1} IN ${Math.ceil(waves.pause)}`;
+            } else if (waves.number > 0) {
+                status += `  ·  WAVE ${waves.number}` + (waves.broken ? ' FLEES' : '');
+            }
         }
 
         context.textAlign = 'center';
         context.fillStyle = '#d8d0c0';
-        context.fillText('HELD ' + this.formatTime(battle.elapsed) + wave, world.width / 2, 10);
+        context.fillText(status, world.width / 2, 10);
 
         context.textAlign = 'right';
         context.fillStyle = TEAM_COLORS[PERSIANS];
@@ -580,7 +630,7 @@ const Art = {
         context.save();
         context.globalAlpha = 0.75;
         context.fillStyle = '#05030a';
-        context.fillRect(0, centerY - 60, world.width, 170);
+        context.fillRect(0, centerY - 60, world.width, 190);
         context.globalAlpha = 1;
         context.textAlign = 'center';
 
@@ -590,17 +640,18 @@ const Art = {
 
         context.font = 'bold 16px monospace';
         context.fillStyle = '#d8d0c0';
-        context.fillText(`Held for ${this.formatTime(battle.elapsed)}  ·  Waves: ${battle.waves.number}` +
-            `  ·  Persians slain: ${battle.persiansSlain} (${battle.persiansDrowned} drowned)`, centerX, centerY + 34);
+        context.fillText(`Fell on day ${battle.campaign.day} of ${CAMPAIGN_DAYS}  ·  held ${this.formatTime(battle.elapsed)}` +
+            `  ·  waves: ${battle.waves.number}`, centerX, centerY + 34);
+        context.fillText(`Persians slain: ${battle.persiansSlain} (${battle.persiansDrowned} drowned)`, centerX, centerY + 54);
 
         context.font = 'italic 14px monospace';
         context.fillStyle = '#a89c88';
-        context.fillText('"Go tell the Spartans, stranger passing by,', centerX, centerY + 64);
-        context.fillText('that here, obedient to their laws, we lie."  — Simonides', centerX, centerY + 82);
+        context.fillText('"Go tell the Spartans, stranger passing by,', centerX, centerY + 84);
+        context.fillText('that here, obedient to their laws, we lie."  — Simonides', centerX, centerY + 102);
 
         context.font = 'bold 13px monospace';
         context.fillStyle = TEAM_COLORS[GREEKS];
-        context.fillText(`R — fight again (${Math.ceil(battle.fallenTimer)})`, centerX, centerY + 104);
+        context.fillText(`R — fight again (${Math.ceil(battle.fallenTimer)})`, centerX, centerY + 124);
         context.restore();
     },
 

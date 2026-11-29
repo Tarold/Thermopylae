@@ -5,15 +5,14 @@
 const Movement = {
     // --- Ground units ------------------------------------------------------
 
-    advanceGroundUnit(unit, deltaTime) {
-        const direction = unit.team === GREEKS ? 1 : -1;
-        unit.x += direction * unit.stats.speed * deltaTime;
+    // Крок воїна в напрямку heading (1 — праворуч, -1 — ліворуч).
+    advanceGroundUnit(unit, deltaTime, heading) {
+        unit.x += heading * unit.stats.speed * deltaTime;
     },
 
     // Втеча назад до свого табору, швидше за звичайний марш у speedFactor разів.
     retreatGroundUnit(unit, speedFactor, deltaTime) {
-        const direction = unit.team === GREEKS ? 1 : -1;
-        unit.x -= direction * unit.stats.speed * speedFactor * deltaTime;
+        unit.x -= unit.direction * unit.stats.speed * speedFactor * deltaTime;
     },
 
     isOutsideField(unit) {

@@ -29,14 +29,19 @@ class GroundUnit {
         // Номер перської хвилі (0 — не з хвилі: лучники, пращники, Греки) і чи воїн тікає.
         this.waveId = 0;
         this.routing = false;
+        // Перс з обходу (день 3): з'являється в тилу Греків і йде праворуч.
+        this.flank = false;
+        // Куди воїн дивиться і рухається: 1 — праворуч, -1 — ліворуч (до найближчого ворога).
+        this.facing = 1;
     }
 
     get stats() {
         return UNIT_STATS[this.team][this.type];
     }
 
+    // Напрямок наступу: Греки йдуть праворуч, Перси ліворуч, а загін з обходу — праворуч, з тилу.
     get direction() {
-        return this.team === GREEKS ? 1 : -1;
+        return this.team === GREEKS || this.flank ? 1 : -1;
     }
 
     get melee() {
@@ -70,7 +75,7 @@ class GroundUnit {
 
     // Розгортає воїна у першому вільному слоті пулу (якщо такий є) і повертає його, інакше null.
     // Кожен грецький воїн бере одного з резерву (GREEK_RESERVE); коли резерв порожній — підкріплень немає.
-    static deploy(team, type, lane, initialPosition = null, waveId = 0) {
+    static deploy(team, type, lane, initialPosition = null, waveId = 0, flank = false) {
         if (team === GREEKS && battle.greekReserve <= 0) {
             return null;
         }
@@ -89,7 +94,7 @@ class GroundUnit {
             return null;
         }
 
-        unit.spawn(team, type, lane, initialPosition, waveId);
+        unit.spawn(team, type, lane, initialPosition, waveId, flank);
 
         if (team === GREEKS) {
             battle.greekReserve--;
@@ -98,15 +103,17 @@ class GroundUnit {
         return unit;
     }
 
-    spawn(team, type, lane, initialPosition, waveId) {
+    spawn(team, type, lane, initialPosition, waveId, flank) {
         this.active = true;
         this.generation++;
         this.team = team;
         this.type = type;
         this.lane = lane;
-        this.x = initialPosition === null
-            ? world.basePosition(team) + (Math.random() - 0.5) * 18
-            : initialPosition;
+        this.flank = flank;
+        this.facing = this.direction;
+        const origin = flank ? FLANK_SPAWN_X : world.basePosition(team);
+
+        this.x = initialPosition === null ? origin + (Math.random() - 0.5) * 18 : initialPosition;
         this.y = world.laneLevel(lane);
         this.health = this.stats.health;
         this.reload = 0.3 + Math.random();
@@ -116,7 +123,7 @@ class GroundUnit {
         this.kills = 0;
         this.legendary = false;
         this.animationPhase = Math.random() * 10;
-        this.aimAngle = team === GREEKS ? 0 : Math.PI;
+        this.aimAngle = this.facing === 1 ? 0 : Math.PI;
         this.moving = false;
         this.phalanx = 0;
         this.waveId = waveId;
@@ -126,12 +133,12 @@ class GroundUnit {
     // attacker — сутність, якій зараховується вбивство (може бути null); kind — чим влучили ('melee', 'javelin', 'stone', 'arrow').
     takeDamage(amount, attacker = null, kind = 'melee') {
         if (this.tryBlock(kind)) {
-            spawnSpark(this.x + this.direction * ASPIS_X, this.y - 8, -this.direction);
+            spawnSpark(this.x + this.facing * ASPIS_X, this.y - 8, -this.facing);
             return;
         }
 
         this.health -= amount;
-        spawnBlood(this.x, this.y - 8, -this.direction, 3);
+        spawnBlood(this.x, this.y - 8, -this.facing, 3);
 
         if (this.health <= 0) {
             this.destroy();
@@ -212,7 +219,7 @@ class GroundUnit {
 
     destroy() {
         this.active = false;
-        spawnBlood(this.x, this.y - 6, -this.direction, 8);
+        spawnBlood(this.x, this.y - 6, -this.facing, 8);
         spawnDust(this.x, this.y, 5);
 
         if (this.team === PERSIANS) {
@@ -253,11 +260,13 @@ class GroundUnit {
 
     // --- Melee -------------------------------------------------------------
 
-    // Воїн ближнього бою: б'є списом найближчого ворога в межах досяжності, інакше метає дротик
-    // і підходить до ворога, поки не впреться в нього чи в спину свого.
+    // Воїн ближнього бою: розвертається до найближчого ворога (з будь-якого боку, бо на день 3 Перси є й у тилу),
+    // б'є його списом у межах досяжності, інакше метає дротик і підходить, поки не впреться в нього чи в спину свого.
     updateMelee(deltaTime) {
         const nearest = this.findGroundTarget(Infinity);
         const distance = nearest ? Math.abs(nearest.x - this.x) : Infinity;
+
+        this.facing = nearest ? Math.sign(nearest.x - this.x) || this.direction : this.direction;
 
         if (distance < this.stats.range) {
             this.aimAngle = Math.atan2(Movement.aimPointY(nearest) - (this.y + SPEAR_SHOULDER_Y), nearest.x - this.x);
@@ -266,16 +275,16 @@ class GroundUnit {
                 this.strike(nearest);
             }
         } else {
-            this.aimAngle = this.team === GREEKS ? 0 : Math.PI;
+            this.aimAngle = this.facing === 1 ? 0 : Math.PI;
 
             if (!this.shieldsUp) {
                 this.tryThrowJavelin();
             }
         }
 
-        if (distance > MELEE_STOP && !this.shieldsUp && this.throwTimer === 0 && this.canAdvance()) {
-            if (!this.blockedByAlly()) {
-                this.advance(deltaTime);
+        if (distance > MELEE_STOP && !this.shieldsUp && this.throwTimer === 0 && this.canAdvance(this.facing)) {
+            if (!this.blockedByAlly(this.facing)) {
+                this.advance(deltaTime, this.facing);
             } else if (this.isPressedToSea() && Math.random() < PRESS_DROWN_RATE * deltaTime) {
                 this.drown();
             }
@@ -302,13 +311,15 @@ class GroundUnit {
         return crowd >= PRESS_CROWD;
     }
 
-    // Зламана хвиля біжить до табору; біля табору офіцери з батогами повертають утікачів у строй.
+    // Зламана хвиля (або всі Перси на ніч) біжить до табору; біля табору офіцери з батогами повертають утікачів у строй.
+    // Загін з обходу відходить назад, у гори, за лівий край поля.
     updateRout(deltaTime) {
-        this.aimAngle = this.team === GREEKS ? 0 : Math.PI;
+        this.facing = -this.direction;
+        this.aimAngle = this.facing === 1 ? 0 : Math.PI;
         Movement.retreatGroundUnit(this, ROUT_SPEED_FACTOR, deltaTime);
         this.moving = true;
 
-        if (this.x >= world.width * WHIP_LINE_SHARE) {
+        if (this.flank ? this.x < FLANK_SPAWN_X - 15 : this.x >= world.width * WHIP_LINE_SHARE) {
             this.active = false;
             persianWaves.onWhipped(this);
         }
@@ -346,7 +357,7 @@ class GroundUnit {
         this.throwTimer = STRIKE_TIME * 1.5;
 
         Projectile.fire({
-            x: this.x + this.direction * 4,
+            x: this.x + this.facing * 4,
             y: handY,
             velocityX: shot.velocityX,
             velocityY: shot.velocityY,
@@ -361,8 +372,9 @@ class GroundUnit {
     }
 
     // Греки не заходять далі найвужчого місця проходу; пращники стоять позаду фаланги.
-    canAdvance() {
-        if (this.team === PERSIANS) {
+    // Назад, до ворога в тилу (heading −1), Грек іти може.
+    canAdvance(heading = this.direction) {
+        if (this.team === PERSIANS || heading < 0) {
             return true;
         }
 
@@ -371,15 +383,15 @@ class GroundUnit {
         return this.x < limit;
     }
 
-    // Попереду на відстані шеренги стоїть свій воїн ближнього бою — чекаємо в другій шерензі.
-    blockedByAlly() {
+    // Попереду (у напрямку heading) на відстані шеренги стоїть свій воїн ближнього бою — чекаємо в другій шерензі.
+    blockedByAlly(heading = this.direction) {
         for (const ally of battle.groundUnits) {
             if (ally === this || !ally.active || ally.team !== this.team || ally.lane !== this.lane ||
                 !ally.melee || ally.routing) {
                 continue;
             }
 
-            const ahead = (ally.x - this.x) * this.direction;
+            const ahead = (ally.x - this.x) * heading;
 
             if (ahead > 0 && ahead < RANK_SPACING) {
                 return true;
@@ -396,8 +408,10 @@ class GroundUnit {
         const minimum = this.type === ARCHER ? ARCHER_MINIMUM_RANGE : 0;
         const target = this.findGroundTarget(this.stats.range, minimum);
 
+        this.facing = target ? Math.sign(target.x - this.x) || this.direction : this.direction;
+
         if (!target) {
-            this.aimAngle = this.team === GREEKS ? 0 : Math.PI;
+            this.aimAngle = this.facing === 1 ? 0 : Math.PI;
 
             if (this.canAdvance()) {
                 this.advance(deltaTime);
@@ -418,7 +432,7 @@ class GroundUnit {
     fire(target) {
         const shots = this.perk?.shots ?? 1;
         const archer = this.type === ARCHER;
-        const muzzleX = this.x + this.direction * 6;
+        const muzzleX = this.x + this.facing * 6;
         const muzzleY = this.y - (archer ? 9 : 12);
 
         this.reload = this.stats.reload + Math.random() * 0.3;
@@ -447,8 +461,8 @@ class GroundUnit {
         }
     }
 
-    advance(deltaTime) {
-        Movement.advanceGroundUnit(this, deltaTime);
+    advance(deltaTime, heading = this.direction) {
+        Movement.advanceGroundUnit(this, deltaTime, heading);
         this.moving = true;
 
         if (Movement.isOutsideField(this)) {

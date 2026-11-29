@@ -58,11 +58,11 @@ const arrowStorm = {
         }
     },
 
-    // Залп можливий, лише коли є і лучники, і Греки в проході; інакше спроба через ARROW_STORM_RETRY с.
+    // Залп можливий лише вдень, коли є і лучники, і Греки в проході; інакше спроба через ARROW_STORM_RETRY с.
     start() {
         const archers = this.units(PERSIANS, ARCHER);
 
-        if (archers.length === 0 || this.units(GREEKS).length === 0) {
+        if (campaign.night || archers.length === 0 || this.units(GREEKS).length === 0) {
             this.timer = ARROW_STORM_RETRY;
             return;
         }

@@ -156,7 +156,9 @@ const WAVE_IMMORTALS_EVERY = 4;
 const WAVE_IMMORTALS_SIZE = 0.6;
 const WAVE_KINDS = {
     levy: { name: 'MEDES AND KISSIANS', weights: [0.88, 0.12], breakShare: 0.5 },
-    immortals: { name: 'THE IMMORTALS', weights: [0.15, 0.85], breakShare: 0.75 }
+    immortals: { name: 'THE IMMORTALS', weights: [0.15, 0.85], breakShare: 0.75 },
+    // День 3: Безсмертні, яких Ефіальт провів гірською стежкою, б'ють з тилу (зліва) і майже не тікають.
+    rear: { name: 'THE IMMORTALS FROM THE REAR', weights: [0.3, 0.7], breakShare: 0.9, flank: true }
 };
 const WAVE_BANNER_LIFE = 3.5;
 
@@ -167,6 +169,18 @@ const ROUT_SPEED_FACTOR = 1.4;
 const WHIP_LINE_SHARE = 0.86;
 const ROUT_RALLY_SHARE = 0.7;
 const WHIP_COLOR = '#f0e0c0';
+
+// Кампанія «три дні» (Геродот, VII.210–225). Дні 1 і 2 тривають DAY_LENGTH с, після них — ніч NIGHT_LENGTH с:
+// Перси відходять у табір, атаки й залпи стріл припиняються, а на світанку Греки відпочилі (повне здоров'я).
+// У другу ніч Ефіальт веде Безсмертних гірською стежкою; на день CAMPAIGN_DAYS кожна непарна хвиля б'є з тилу
+// (з'являється біля FLANK_SPAWN_X), і цей день триває до останнього Грека.
+const CAMPAIGN_DAYS = 3;
+const DAY_LENGTH = 240;
+const NIGHT_LENGTH = 14;
+const NIGHT_DARKNESS = 0.62;
+const FLANK_SPAWN_X = 40;
+const CAMPFIRE_COLORS = ['#ffe65a', '#ff9a3a', '#ff5a28'];
+const TORCH_COUNT = 14;
 
 // Тиснява біля моря: перського воїна на ближній до затоки лінії (PRESS_LANE), що стоїть у натовпі
 // (не менше PRESS_CROWD своїх позаду в межах PRESS_RADIUS), з шансом PRESS_DROWN_RATE за секунду зіштовхують у воду.

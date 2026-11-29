@@ -2,18 +2,19 @@
 
 | File | Contents |
 |---|---|
-| `config.js` | `canvas`, `context`, `world` (camera `scale`, size in world px, `groundLevel`, `laneLevel`, `impactLevel`, `basePosition`, `holdLine`), teams `GREEKS`/`PERSIANS`, types `INFANTRY`/`ELITE`/`SLINGER`/`ARCHER`, `UNIT_STATS[team][type]`, `ENTITY_SETTINGS` + `settings` (`limit(team, type)`), spawn rates, phalanx (`PHALANX_*`, `BLOCK_CAP`), waves (`WAVE_*`, `WAVE_KINDS`), rout (`ROUT_*`, `WHIP_LINE_SHARE`), press into the sea (`PRESS_*`), javelin/sling/arrow/arrow-storm tunables, `clamp()`, `randomBetween()` |
+| `config.js` | `canvas`, `context`, `world` (camera `scale`, size in world px, `groundLevel`, `laneLevel`, `impactLevel`, `basePosition`, `holdLine`), teams `GREEKS`/`PERSIANS`, types `INFANTRY`/`ELITE`/`SLINGER`/`ARCHER`, `UNIT_STATS[team][type]`, `ENTITY_SETTINGS` + `settings` (`limit(team, type)`), spawn rates, phalanx (`PHALANX_*`, `BLOCK_CAP`), waves (`WAVE_*`, `WAVE_KINDS`), rout (`ROUT_*`, `WHIP_LINE_SHARE`), press into the sea (`PRESS_*`), campaign (`CAMPAIGN_DAYS`, `DAY_LENGTH`, `NIGHT_*`, `FLANK_SPAWN_X`), javelin/sling/arrow/arrow-storm tunables, `clamp()`, `randomBetween()` |
 | `movement.js` | `Movement`: `advanceGroundUnit`, `retreatGroundUnit`, field bounds, `turnToward`, `stepProjectile`, `stepSmoke` (drag + gravity), ballistics (`lobbedShot`, `arrowShot`, `javelinShot`, `slingShot`, `archerShot`), `aimPointY` |
-| `art.js` | `Art`: scene (`drawBackground` → sun, cliffs from `ridgeY`, road, sea, Phocian wall, Persian camp), warriors (`drawGroundUnit` → `drawBody` + Greek/Persian heads, `drawWarrior` = spear + `drawAspis`/`drawWickerShield`, `drawSlinger`, `drawArcher`), `drawProjectile`, `drawBanner`, `drawDusk`, `drawHud`, `drawFallen`, `drawScores`, `drawSmoke` |
+| `art.js` | `Art`: scene (`drawBackground` → sun, cliffs from `ridgeY`, road, sea, Phocian wall, Persian camp), warriors (`drawGroundUnit` → `drawBody` + Greek/Persian heads, `drawWarrior` = spear + `drawAspis`/`drawWickerShield`, `drawSlinger`, `drawArcher`), `drawProjectile`, `drawBanner`, `drawDusk`, `drawNight` (campfires, torches on the ridge in the night of betrayal), `drawHud`, `drawFallen`, `drawScores`, `drawSmoke` |
 | `effects.js` | `Smoke` (smoke/fire or a coloured particle with gravity), `Banner` (own colour and life) + `spawnSmoke`, `spawnBlood`, `spawnDust`, `spawnSpark`, `spawnSplash`, `spawnWhipCrack`, `spawnBanner`, `spawnLegendEffect`; `damageArea(x, radius, damage, team, lane, owner, kind)` |
 | `projectile.js` | `segmentHitsRectangle`, `Projectile` (`static fire(options)`, `update`, `hitGroundUnit`, `land`, `draw`). `kind` = `'javelin'` / `'stone'` / `'arrow'`. Arrows (`explosionRadius = ARROW_RADIUS`) damage a small area on landing. Arrows and javelins stay stuck in the ground for `STUCK_TIME` (`stuckTimer`, `flying` getter) |
 | `ground-unit.js` | `GroundUnit`: `static deploy` (per-team cap, takes a Greek from `battle.greekReserve`), `randomType(team)`, `update` → `updateRout` / `updateMelee` / `updateRanged`, `strike`, `countPhalanx` + `phalanxBonus`, `isPressedToSea` → `drown`, `tryThrowJavelin`, `canAdvance` (hold line), `blockedByAlly` (ranks), `fire`, `takeDamage(amount, attacker, kind)` → `tryBlock` + `auraBonus`, legends |
 | `arrow-storm.js` | `arrowStorm`: timer, `start` (needs archers and Greeks), `launchArrow` (from a random archer at a random Greek), `shieldsUp`, `dusk` |
-| `waves.js` | `persianWaves`: `start` (size and kind of wave n), `spawnOne`, `onLoss` → `rout` at `breakShare`, `onWhipped` (rallied men join the next wave), `pause` between waves |
+| `waves.js` | `persianWaves`: `start` (size and kind of wave n), `spawnOne`, `onLoss` → `rout` at `breakShare`, `onWhipped` (rallied men join the next wave), `pause` between waves, `nightfall` / `dawn`; on the last day every odd wave of the day (`dayWave`) is `WAVE_KINDS.rear` |
+| `campaign.js` | `campaign`: `day`, `night`, `clock`, `darkness`, `timeLeft`, `lastDay`, `betrayalNight`; `nightfall` (Persians withdraw) and `dawn` (Greeks healed, next day) |
 | `battle.js` | `GroundSpawner` (per team and lane, `SPAWN_INTERVAL[team]`; Persians get only slingers and archers), `battle` (`update`, `render`, `checkDefeat`, `restart`, `deployInitialForces`, `topScores`, `applySettings`, `handleResize`), main `loop`; the first battle deploys on the first frame |
 
 ## Flow
-`loop` → `battle.update` (spawners, Persian waves, arrow storm, units, projectiles, particles) → `battle.render` (camera transform `world.scale`, background, units by lane, particles, dusk, projectiles over the dusk, banners, HUD).
+`loop` → `battle.update` (campaign clock, spawners (no Persians at night), Persian waves, arrow storm, units, projectiles, particles) → `battle.render` (camera transform `world.scale`, background, units by lane, particles, dusk/night, night fires, projectiles over the dusk, banners, HUD).
 
 ## Combat
 - **Melee** (`INFANTRY`, `ELITE`): the nearest enemy within `stats.range` (`MELEE_REACH`) is struck directly (`strike` → `takeDamage(..., 'melee')`). The warrior stops at `MELEE_STOP` from the enemy, or `RANK_SPACING` behind a melee ally (`blockedByAlly`), so the second rank reaches too. Greeks never advance past `world.holdLine()`.
@@ -33,11 +34,17 @@ Persian infantry comes only in waves (`persianWaves`); each unit carries its `wa
 
 **Press into the sea**: a Persian on `PRESS_LANE` who is stuck behind an ally with at least `PRESS_CROWD` allies behind him may be pushed into the gulf (`drown`, counted in `persiansSlain` and `persiansDrowned`).
 
+## Three days
+Days 1 and 2 last `DAY_LENGTH` s and end with a night of `NIGHT_LENGTH` s: `persianWaves.nightfall` sets every Persian `routing` (they leave the field), Persian spawners, waves and arrow storms stop, and the sky darkens to `NIGHT_DARKNESS`. At `dawn` every living Greek is healed. In the second night (`betrayalNight`) Ephialtes leads the Immortals over the mountain: a chain of torches crosses the ridge. On day `CAMPAIGN_DAYS` there is no night; every odd wave of that day spawns at `FLANK_SPAWN_X` with `flank = true` and attacks the Greeks from behind.
+
+**Two-way fighting**: melee units turn to the nearest enemy on either side (`facing`) and step toward it (`advance(deltaTime, heading)`, `blockedByAlly(heading)`); a Greek may always step back toward an enemy behind him, but never forward past the hold line.
+
 ## Asymmetry and defeat
 `battle.greekReserve` starts at `GREEK_RESERVE` (300) and is decremented by every Greek deploy. `checkDefeat` sets `fallenTimer` once the reserve is empty and no Greek is alive. `Art.drawFallen` shows the result, and the game restarts after `RESTART_DELAY` or on `R`.
 
 ## Where to change X
 - Balance numbers → `config.js`
+- Day and night length → `DAY_LENGTH`, `NIGHT_LENGTH` (config); day logic → `campaign.js`
 - Wave size, kinds and morale → `WAVE_*`, `WAVE_KINDS` in `config.js`; wave logic → `waves.js`
 - New unit type → const + a row in both `UNIT_STATS` teams + `ENTITY_SETTINGS`/`SPAWN_WEIGHTS` (config), sprite in `art.js`, behaviour in `ground-unit.js`
 - New missile → `kind` in `projectile.js`, ballistics in `movement.js`, look in `Art.drawProjectile`

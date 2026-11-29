@@ -33,6 +33,7 @@ const battle = {
     banners: Array.from({ length: 8 }, () => new Banner()),
     arrowStorm,
     waves: persianWaves,
+    campaign,
     slowTimer: 0,
     showScores: false,
     // Скільки Греків ще можуть вийти в прохід, скільки Персів загинуло, скільки секунд тримається прохід.
@@ -62,8 +63,15 @@ const battle = {
             this.checkDefeat();
         }
 
+        if (!this.over) {
+            this.campaign.update(deltaTime);
+        }
+
         for (const spawner of this.spawners) {
-            spawner.update(deltaTime);
+            // Уночі перський табір нікого не висилає.
+            if (!(this.campaign.night && spawner.team === PERSIANS)) {
+                spawner.update(deltaTime);
+            }
         }
 
         this.waves.update(deltaTime);
@@ -126,8 +134,15 @@ const battle = {
             }
         }
 
-        if (this.arrowStorm.dusk > 0.01) {
-            Art.drawDusk(this.arrowStorm.dusk);
+        const darkness = Math.max(this.arrowStorm.dusk, this.campaign.darkness);
+
+        if (darkness > 0.01) {
+            Art.drawDusk(darkness);
+        }
+
+        // Багаття і смолоскипи світять крізь нічну темряву.
+        if (this.campaign.darkness > 0.05) {
+            Art.drawNight(time, this.campaign.darkness / NIGHT_DARKNESS);
         }
 
         // Снаряди поверх затемнення: «хмара стріл» має бути видно на тлі темного неба.
@@ -209,6 +224,7 @@ const battle = {
 
         this.arrowStorm.reset();
         this.waves.reset();
+        this.campaign.reset();
         this.greekReserve = GREEK_RESERVE;
         this.persiansSlain = 0;
         this.persiansDrowned = 0;
