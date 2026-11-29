@@ -103,13 +103,13 @@ const UNIT_STATS = [
             legend: { title: 'ARCHER', kills: 4, health: 4, shots: 3 } }
     ],
     [
-        { name: 'SPARABARA', health: 3, speed: 27, range: MELEE_REACH, reload: 1.1, damage: 1.25, block: 0.15, killValue: 1,
+        { name: 'SPARABARA', health: 3, speed: 27, range: MELEE_REACH, reload: 1.1, damage: 2.4, block: 0.15, killValue: 1,
             legend: { title: 'SPARABARA CAPTAIN', kills: 2, health: 6, aura: 0.1 } },
-        { name: 'IMMORTAL', health: 6, speed: 24, range: MELEE_REACH, reload: 0.9, damage: 1.8, block: 0.3, killValue: 1,
+        { name: 'IMMORTAL', health: 6, speed: 24, range: MELEE_REACH, reload: 0.9, damage: 3.3, block: 0.3, killValue: 1,
             legend: { title: 'IMMORTAL CHAMPION', kills: 3, health: 9, cleave: 2, damage: 2.4 } },
-        { name: 'SLINGER', health: 2, speed: 28, range: 190, reload: 1.8, damage: 0.6, block: 0, killValue: 1,
+        { name: 'SLINGER', health: 2, speed: 28, range: 190, reload: 1.8, damage: 0.9, block: 0, killValue: 1,
             legend: { title: 'SLINGER', kills: 5, health: 4, shots: 2 } },
-        { name: 'ARCHER', health: 2, speed: 20, range: 240, reload: 3.4, damage: 0.6, block: 0, killValue: 1,
+        { name: 'ARCHER', health: 2, speed: 20, range: 240, reload: 3.4, damage: 0.9, block: 0, killValue: 1,
             legend: { title: 'MASTER ARCHER', kills: 6, health: 4, shots: 3, fire: true } }
     ]
 ];
@@ -141,7 +141,7 @@ const SPAWN_WEIGHTS = [
 // отримує PHALANX_BLOCK_PER_ALLY до блоку за кожного (не більше PHALANX_MAX_ALLIES). Хто вийшов зі строю — без бонусу.
 // Блок разом з аурою не більший за BLOCK_CAP. Від PHALANX_VISUAL_MIN сусідів щит світлішає.
 const PHALANX_RADIUS = 20;
-const PHALANX_BLOCK_PER_ALLY = 0.07;
+const PHALANX_BLOCK_PER_ALLY = 0.04;
 const PHALANX_MAX_ALLIES = 4;
 const PHALANX_VISUAL_MIN = 3;
 const PHALANX_RIM_COLOR = '#ffe2b0';
@@ -153,19 +153,21 @@ const BLOCK_CAP = 0.9;
 // weights — частки [INFANTRY, ELITE]; breakShare — частка втрат, після якої хвиля тікає.
 // Між хвилями — пауза WAVE_PAUSE с (коли попередня вся загинула або втекла).
 const WAVE_FIRST_DELAY = 2;
-const WAVE_BASE_SIZE = 24;
-const WAVE_GROWTH = 6;
+const WAVE_BASE_SIZE = 36;
+const WAVE_GROWTH = 12;
 const WAVE_MAX_SIZE = 90;
 const WAVE_SPAWN_RATE = 10;
-const WAVE_PAUSE = [6, 10];
+const WAVE_PAUSE = [3, 5];
 const WAVE_IMMORTALS_EVERY = 4;
 const WAVE_IMMORTALS_SIZE = 0.6;
 const WAVE_KINDS = {
-    levy: { name: 'MEDES AND KISSIANS', weights: [0.88, 0.12], breakShare: 0.5 },
-    immortals: { name: 'THE IMMORTALS', weights: [0.15, 0.85], breakShare: 0.75 },
-    // День 3: Безсмертні, яких Ефіальт провів гірською стежкою, б'ють з тилу (зліва) і майже не тікають.
-    rear: { name: 'THE IMMORTALS FROM THE REAR', weights: [0.3, 0.7], breakShare: 0.9, flank: true }
+    levy: { name: 'MEDES AND KISSIANS', weights: [0.88, 0.12], breakShare: 0.75 },
+    immortals: { name: 'THE IMMORTALS', weights: [0.15, 0.85], breakShare: 0.85 },
+    // День 3: Безсмертні, яких Ефіальт провів гірською стежкою, б'ють з тилу (зліва). Тут лише назва й склад:
+    // ці воїни входять до кожної хвилі останнього дня (частка LAST_DAY_REAR_SHARE).
+    rear: { name: 'THE IMMORTALS FROM THE REAR', weights: [0.3, 0.7] }
 };
+const LAST_DAY_REAR_SHARE = 0.5;
 const WAVE_BANNER_LIFE = 3.5;
 
 // Втеча: зламана хвиля біжить до табору (швидкість × ROUT_SPEED_FACTOR), не б'ється і не прикривається щитом.
@@ -178,13 +180,15 @@ const WHIP_COLOR = '#f0e0c0';
 
 // Кампанія «три дні» (Геродот, VII.210–225). Дні 1 і 2 тривають DAY_LENGTH с, після них — ніч NIGHT_LENGTH с:
 // Перси відходять у табір, атаки й залпи стріл припиняються, а на світанку Греки відпочилі (повне здоров'я).
-// У другу ніч Ефіальт веде Безсмертних гірською стежкою; на день CAMPAIGN_DAYS кожна непарна хвиля б'є з тилу
-// (з'являється біля FLANK_SPAWN_X), і цей день триває до останнього Грека.
+// У другу ніч Ефіальт веде Безсмертних гірською стежкою; на день CAMPAIGN_DAYS кожна хвиля б'є з двох боків
+// (частина воїнів з'являється біля FLANK_SPAWN_X), і цей день триває до останнього Грека.
 const CAMPAIGN_DAYS = 3;
-const DAY_LENGTH = 240;
-const NIGHT_LENGTH = 14;
+const DAY_LENGTH = 80;
+const NIGHT_LENGTH = 8;
 const NIGHT_DARKNESS = 0.62;
 const FLANK_SPAWN_X = 40;
+// На світанку останнього дня Леонід відпускає союзників (Геродот, VII.220): резерв Греків зменшується на цю частку.
+const ALLIES_DISMISSED_SHARE = 0.4;
 const CAMPFIRE_COLORS = ['#ffe65a', '#ff9a3a', '#ff5a28'];
 const TORCH_COUNT = 14;
 
@@ -203,8 +207,8 @@ const ENTITY_SETTINGS = [
     { id: 'hoplite', team: GREEKS, type: INFANTRY, label: 'HOPLITE', defaultCount: 24 },
     { id: 'spartiate', team: GREEKS, type: ELITE, label: 'SPARTIATE', defaultCount: 12 },
     { id: 'helot', team: GREEKS, type: SLINGER, label: 'HELOT SLINGER', defaultCount: 6 },
-    { id: 'sparabara', team: PERSIANS, type: INFANTRY, label: 'SPARABARA', defaultCount: 60 },
-    { id: 'immortal', team: PERSIANS, type: ELITE, label: 'IMMORTAL', defaultCount: 14 },
+    { id: 'sparabara', team: PERSIANS, type: INFANTRY, label: 'SPARABARA', defaultCount: 100 },
+    { id: 'immortal', team: PERSIANS, type: ELITE, label: 'IMMORTAL', defaultCount: 30 },
     { id: 'slinger', team: PERSIANS, type: SLINGER, label: 'SLINGER', defaultCount: 8 },
     { id: 'archer', team: PERSIANS, type: ARCHER, label: 'ARCHER', defaultCount: 10 }
 ];
@@ -260,8 +264,8 @@ const ARROW_BARRAGE_SPREAD = 26;
 // Кількість стріл = ARROW_STORM_BASE + ARROW_STORM_PER_ARCHER × живі лучники (не більше ARROW_STORM_MAX).
 // Стріли вилітають з позицій лучників протягом ARROW_STORM_LAUNCH_TIME с і летять ARROW_STORM_FLIGHT_TIME с.
 // Небо темніє до ARROW_STORM_DUSK, Греки піднімають щити: тоді блокують стріли з шансом ARROW_SHIELD_BLOCK і не наступають.
-const ARROW_STORM_FIRST_DELAY = 14;
-const ARROW_STORM_INTERVAL = [24, 36];
+const ARROW_STORM_FIRST_DELAY = 8;
+const ARROW_STORM_INTERVAL = [14, 20];
 const ARROW_STORM_RETRY = 5;
 const ARROW_STORM_BASE = 35;
 const ARROW_STORM_PER_ARCHER = 5;

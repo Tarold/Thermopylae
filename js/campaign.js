@@ -78,5 +78,12 @@ const campaign = {
 
         spawnBanner(world.width / 2, world.height * 0.3, text,
             this.lastDay ? TEAM_COLORS[PERSIANS] : TEAM_COLORS[GREEKS], WAVE_BANNER_LIFE);
+
+        // Останній день: Леонід відпускає союзників, лишаються спартанці (резерв зменшується).
+        if (this.lastDay) {
+            battle.greekReserve = Math.floor(battle.greekReserve * (1 - ALLIES_DISMISSED_SHARE));
+            spawnBanner(world.width / 2, world.height * 0.3 + 30, 'LEONIDAS DISMISSES THE ALLIES',
+                TEAM_COLORS[GREEKS], WAVE_BANNER_LIFE);
+        }
     }
 };

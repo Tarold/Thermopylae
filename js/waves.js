@@ -15,8 +15,6 @@ const persianWaves = {
     // Скільки утікачів батоги повернули в строй: вони додаються до наступної хвилі.
     rallied: 0,
     pause: WAVE_FIRST_DELAY,
-    // Скільки хвиль уже було сьогодні (на день 3 непарні хвилі йдуть з тилу).
-    dayWave: 0,
 
     reset() {
         this.number = 0;
@@ -27,7 +25,6 @@ const persianWaves = {
         this.broken = false;
         this.rallied = 0;
         this.pause = WAVE_FIRST_DELAY;
-        this.dayWave = 0;
     },
 
     // Ніч: нові воїни не виходять, усі Перси відходять у табір (а загін з обходу — у гори).
@@ -47,7 +44,6 @@ const persianWaves = {
     dawn() {
         this.pause = WAVE_FIRST_DELAY;
         this.rallied = 0;
-        this.dayWave = 0;
     },
 
     update(deltaTime) {
@@ -82,16 +78,9 @@ const persianWaves = {
 
     start() {
         this.number++;
-        this.dayWave++;
-
-        if (campaign.lastDay && this.dayWave % 2 === 1) {
-            this.kind = WAVE_KINDS.rear;
-        } else {
-            this.kind = this.number % WAVE_IMMORTALS_EVERY === 0 ? WAVE_KINDS.immortals : WAVE_KINDS.levy;
-        }
+        this.kind = this.number % WAVE_IMMORTALS_EVERY === 0 ? WAVE_KINDS.immortals : WAVE_KINDS.levy;
 
         const base = Math.min(WAVE_MAX_SIZE, WAVE_BASE_SIZE + WAVE_GROWTH * (this.number - 1));
-        // Фронтальні Безсмертні — менший загін; удар з тилу на день 3 — повна хвиля.
         const scale = this.kind === WAVE_KINDS.immortals ? WAVE_IMMORTALS_SIZE : 1;
 
         this.size = Math.round(base * scale) + this.rallied;
@@ -102,16 +91,22 @@ const persianWaves = {
         this.broken = false;
         this.whipped = false;
 
-        spawnBanner(world.width * 0.72, world.height * 0.22, `WAVE ${this.number}: ${this.kind.name}`,
+        // В останній день кожна хвиля — кліщі: частина воїнів (LAST_DAY_REAR_SHARE) — Безсмертні з тилу.
+        const pincer = campaign.lastDay ? ' + ' + WAVE_KINDS.rear.name : '';
+
+        spawnBanner(world.width * 0.6, world.height * 0.22, `WAVE ${this.number}: ${this.kind.name}${pincer}`,
             TEAM_COLORS[PERSIANS], WAVE_BANNER_LIFE);
     },
 
-    // Один воїн хвилі на випадкову лінію. Якщо пул чи ліміт повні — спробуємо на наступному кроці.
+    // Один воїн хвилі на випадкову лінію (в останній день — з шансом LAST_DAY_REAR_SHARE у тилу Греків).
+    // Якщо пул чи ліміт повні — спробуємо на наступному кроці.
     spawnOne() {
-        const type = Math.random() < this.kind.weights[0] ? INFANTRY : ELITE;
+        const flank = campaign.lastDay && Math.random() < LAST_DAY_REAR_SHARE;
+        const weights = flank ? WAVE_KINDS.rear.weights : this.kind.weights;
+        const type = Math.random() < weights[0] ? INFANTRY : ELITE;
         const lane = Math.floor(Math.random() * LANE_OFFSETS.length);
 
-        if (GroundUnit.deploy(PERSIANS, type, lane, null, this.number, Boolean(this.kind.flank))) {
+        if (GroundUnit.deploy(PERSIANS, type, lane, null, this.number, flank)) {
             this.spawnLeft--;
         }
     },
