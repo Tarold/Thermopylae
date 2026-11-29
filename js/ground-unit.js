@@ -42,6 +42,8 @@ class GroundUnit {
         this.stamina = 1;
         this.combatTimer = 0;
         this.slideTarget = null;
+        // Скільки ще перс без строю (погнався за удаваним відступом Греків).
+        this.disorderTimer = 0;
     }
 
     get stats() {
@@ -168,6 +170,16 @@ class GroundUnit {
         this.stamina = 1;
         this.combatTimer = 0;
         this.slideTarget = null;
+        this.disorderTimer = 0;
+    }
+
+    get disordered() {
+        return this.disorderTimer > 0;
+    }
+
+    // Грецький воїн ближнього бою (не Леонід), якого стосуються накази.
+    get follower() {
+        return this.team === GREEKS && this.melee && !this.hero;
     }
 
     // Наскільки втома зменшує шкоду (STAMINA_DAMAGE_MIN..1).
@@ -202,7 +214,7 @@ class GroundUnit {
     // Щит: стріли без піднятого щита блокуються гірше (ARROW_BLOCK_FACTOR), з піднятим — з шансом ARROW_SHIELD_BLOCK.
     // Хто тікає, повернувся до ворога спиною і не блокує зовсім. Фаланга й аура додають до блоку (до BLOCK_CAP).
     tryBlock(kind) {
-        if (this.stats.block === 0 || this.routing) {
+        if (this.stats.block === 0 || this.routing || this.disordered) {
             return false;
         }
 
@@ -211,7 +223,8 @@ class GroundUnit {
         }
 
         const fatigue = STAMINA_BLOCK_MIN + (1 - STAMINA_BLOCK_MIN) * this.stamina;
-        const block = Math.min(BLOCK_CAP, (this.stats.block + this.auraBonus() + this.phalanxBonus()) * fatigue);
+        const wall = this.team === GREEKS && commands.active('wall') ? SHIELD_WALL_BLOCK : 0;
+        const block = Math.min(BLOCK_CAP, (this.stats.block + this.auraBonus() + this.phalanxBonus()) * fatigue + wall);
         let chance = block;
 
         if (kind === 'arrow') {
@@ -331,6 +344,7 @@ class GroundUnit {
         this.javelinReload -= deltaTime;
         this.strikeTimer = Math.max(0, this.strikeTimer - deltaTime);
         this.throwTimer = Math.max(0, this.throwTimer - deltaTime);
+        this.disorderTimer = Math.max(0, this.disorderTimer - deltaTime);
         this.moving = false;
 
         if (this.team === GREEKS && this.melee) {
@@ -345,6 +359,8 @@ class GroundUnit {
 
         if (this.slideTarget !== null) {
             this.updateSlide(deltaTime);
+        } else if (this.follower && commands.feigning) {
+            this.updateFeign(deltaTime);
         } else if (this.controlled) {
             this.updatePlayer(deltaTime);
         } else if (this.routing) {
@@ -412,6 +428,14 @@ class GroundUnit {
         }
     }
 
+    // Удаваний відступ: воїн розвертається й біжить до стіни (не ближче за PUSH_WALL_MARGIN), не б'ючись.
+    updateFeign(deltaTime) {
+        this.facing = -this.direction;
+        this.aimAngle = this.facing === 1 ? -0.35 : -Math.PI + 0.35;
+        this.x = Math.max(world.basePosition(GREEKS) + PUSH_WALL_MARGIN, this.x - FEIGN_SPEED * deltaTime);
+        this.moving = true;
+    }
+
     // --- Melee -------------------------------------------------------------
 
     // Воїн ближнього бою: розвертається до найближчого ворога (з будь-якого боку, бо на день 3 Перси є й у тилу),
@@ -438,7 +462,8 @@ class GroundUnit {
 
         // Тиск заніс грецького воїна за лінію утримання, а ворога поруч уже немає — повертається в стрій.
         // Відходить, доки не впреться в наступну шеренгу (RANK_SPACING).
-        if (this.team === GREEKS && distance > MELEE_REACH * 1.5 && this.x > world.holdLine() + 2) {
+        if (this.team === GREEKS && distance > MELEE_REACH * 1.5 &&
+            this.x > world.holdLine() + commands.holdLineShift + 2) {
             if (!this.blockedByAlly(-1)) {
                 this.x -= REFORM_SPEED * deltaTime;
                 this.moving = true;
@@ -496,7 +521,7 @@ class GroundUnit {
             this.strikeTimer = STRIKE_TIME;
 
             for (const victim of victims) {
-                victim.takeDamage(this.perk.damage, this, 'melee');
+                victim.takeDamage(this.perk.damage * commands.greekDamage, this, 'melee');
             }
         }
 
@@ -549,7 +574,8 @@ class GroundUnit {
         this.strikeTimer = STRIKE_TIME;
         this.combatTimer = STAMINA_COMBAT_TIME;
 
-        const damage = (this.perk?.damage ?? this.stats.damage) * this.fatigueDamage;
+        const bonus = this.team === GREEKS ? commands.greekDamage : 1;
+        const damage = (this.perk?.damage ?? this.stats.damage) * this.fatigueDamage * bonus;
         const victims = this.perk?.cleave ? this.findGroundTargets(this.stats.range, this.perk.cleave) : [target];
 
         for (const victim of victims) {
@@ -598,18 +624,28 @@ class GroundUnit {
 
     // Греки не заходять далі найвужчого місця проходу; пращники стоять позаду фаланги.
     // Назад, до ворога в тилу (heading −1), Грек іти може.
+    // Під наказом «стіна щитів» Греки стоять, під наказом «уперед» лінія утримання зсувається на CHARGE_DISTANCE.
     canAdvance(heading = this.direction) {
         if (this.team === PERSIANS || heading < 0) {
             return true;
         }
 
-        const limit = world.holdLine() - (this.melee ? 0 : SLINGER_HOLD_BACK);
+        if (this.follower && commands.active('wall')) {
+            return false;
+        }
+
+        const limit = world.holdLine() + (this.melee ? commands.holdLineShift : -SLINGER_HOLD_BACK);
 
         return this.x < limit;
     }
 
     // Попереду (у напрямку heading) на відстані шеренги стоїть свій воїн ближнього бою — чекаємо в другій шерензі.
     blockedByAlly(heading = this.direction) {
+        // Перси без строю не тримають шеренги — товпляться.
+        if (this.disordered) {
+            return false;
+        }
+
         for (const ally of battle.groundUnits) {
             if (ally === this || !ally.active || ally.team !== this.team || ally.lane !== this.lane ||
                 !ally.melee || ally.routing) {
@@ -688,8 +724,9 @@ class GroundUnit {
         }
     }
 
+    // Перс без строю біжить швидше (FEIGN_CHASE_SPEED).
     advance(deltaTime, heading = this.direction) {
-        Movement.advanceGroundUnit(this, deltaTime, heading);
+        Movement.advanceGroundUnit(this, deltaTime * (this.disordered ? FEIGN_CHASE_SPEED : 1), heading);
         this.moving = true;
 
         if (Movement.isOutsideField(this)) {

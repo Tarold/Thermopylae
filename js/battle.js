@@ -82,6 +82,7 @@ const battle = {
         }
 
         player.update(deltaTime);
+        commands.update(deltaTime);
         this.waves.update(deltaTime);
         this.arrowStorm.update(deltaTime);
 
@@ -178,7 +179,7 @@ const battle = {
 
         Art.drawHud();
 
-        if (player.enabled || player.messageTimer > 0) {
+        if (!this.over) {
             Art.drawPlayer(player.leonidas);
         }
 
@@ -248,6 +249,7 @@ const battle = {
         this.waves.reset();
         this.campaign.reset();
         this.othismos.reset();
+        commands.reset();
         this.greekReserve = GREEK_RESERVE;
         this.persiansSlain = 0;
         this.persiansDrowned = 0;

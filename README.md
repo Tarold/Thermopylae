@@ -22,7 +22,12 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 - **Counter-fire.** Slingers and archers shoot the enemy's slingers and archers first, when they can reach them.
 - **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
 - **"Our arrows will blot out the sun."** Every 14–20 s, all Persian archers loose a mass volley. The sky darkens, and the Greeks raise their shields overhead, stop and wait for it to pass. *"Then we shall fight in the shade."*
-- **Play as Leonidas.** The king stands behind the phalanx in every battle and fights on his own. Press `3` to take control of him: gold crest, a marker and a health bar over his head. Walk the whole pass, switch lanes, thrust with the spear (it hits two enemies), throw a spear where you aim and raise the shield to block almost anything. Next to his men (two Greeks close by) he slowly heals, once nobody has wounded him for 3 s: step back behind the front rank to recover. He is not taken from the reserve, but he lives only once per battle. Press `3` again and he fights on by himself.
+- **Play as Leonidas.** The king stands behind the phalanx in every battle and fights on his own until you touch the controls: any of `WASD`, the arrows, `Shift`/`Space` or a click on the field puts him in your hands (`3` hands him back to the AI). He has a gold crest, a marker and a health bar over his head. Walk the whole pass, switch lanes, thrust with the spear (it hits two enemies), throw a spear where you aim and raise the shield to block almost anything. Next to his men (two Greeks close by) he slowly heals, once nobody has wounded him for 3 s: step back behind the front rank to recover. He is not taken from the reserve, but he lives only once per battle. 
+- **Orders.** While Leonidas lives, you command the army:
+  - `Q` **Feigned retreat** (Herodotus VII.211): the Greeks turn and fall back toward the Wall; the Persians nearby break ranks to chase them (no blocking, no ranks, marked `?`). Then the Greeks turn and strike 2.5× harder for 4 s. Cooldown 35 s.
+  - `E` **Shield wall**: for 6 s the Greeks stand fast, block 25% more and shove harder. Cooldown 25 s.
+  - `F` **Forward**: for 6 s the Greeks may push 90 px past their line and shove harder. Cooldown 30 s.
+  The orders and their cooldowns are shown at the bottom left. The AI never gives orders.
 - **Legends.** Warriors who rack up kills are promoted, with a slow-motion banner:
 
   | Unit | Legend | Perk |
@@ -50,13 +55,16 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 | `F1` | Show shortcuts |
 | `1` | Toggle the scoreboard (best kills per unit type vs. kills needed for legend) |
 | `2` | Toggle the settings panel (how many of each unit can be alive at once, per side) |
-| `3` | Take control of Leonidas (again — he fights on his own) |
+| `3` | Leonidas: hand him to the AI / take him back (`WASD`, `Shift`, `Space` or a click also take him) |
 | `A` / `D` or `←` / `→` | Leonidas: step left / right |
 | `W` / `S` or `↑` / `↓` | Leonidas: lane up / down |
 | Mouse | Leonidas faces the cursor |
 | Left button (hold) | Leonidas: spear thrusts |
 | Right button | Leonidas: throw a spear at the cursor |
 | `Shift` / `Space` (hold) | Leonidas: shield (blocks 95%, no attacks, half speed) |
+| `Q` | Order: feigned retreat |
+| `E` | Order: shield wall |
+| `F` | Order: forward |
 | `R` | Start a new battle |
 
 ## Running
@@ -84,7 +92,8 @@ xdg-open index.html        # macOS: open index.html · Windows: start index.html
 | `js/othismos.js` | The shove: where the fronts meet, the stronger mass pushes the line |
 | `js/campaign.js` | The three days: dusk, night, dawn, the betrayal and the attack from the rear |
 | `js/battle.js` | Spawners, the Greek reserve, defeat and restart, the update/render loop |
-| `js/player.js` | Player input and Leonidas (mode toggle, summon, keys and mouse) |
+| `js/player.js` | Player input and Leonidas (taking control, summon, keys and mouse) |
+| `js/commands.js` | Leonidas' orders: feigned retreat, shield wall, forward |
 | `js/settings.js`, `js/help.js` | Settings panel and help overlay |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the per-file API.

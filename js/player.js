@@ -1,10 +1,14 @@
 'use strict';
 
-// Гравець — Леонід. Він є в кожному бою з самого початку; клавіша 3 вмикає/вимикає керування
-// (вимкнене — Леонід б'ється сам, як ШІ).
+// Гравець — Леонід. Він є в кожному бою з самого початку й б'ється сам (ШІ), доки гравець не торкнеться
+// керування: будь-яка з WASD/стрілок, Shift/Space або кнопка миші над полем одразу віддає Леоніда гравцеві.
+// Клавіша 3 повертає його ШІ (і знову бере керування).
 // A/D або ←/→ — крок уздовж лінії, W/S або ↑/↓ — сусідня лінія, курсор — куди Леонід дивиться,
-// ЛКМ (утримання) — удари списом, ПКМ — дротик у точку курсора, Shift/Space (утримання) — щит.
-// Леонід один на бій: якщо загинув, до нового бою (R) його вже немає.
+// ЛКМ (утримання) — удари списом, ПКМ — кидок списа в точку курсора, Shift/Space (утримання) — щит.
+// Q/E/F — накази війську (commands.js). Леонід один на бій: якщо загинув, до нового бою (R) його вже немає.
+// Клавіші, натискання яких віддає Леоніда гравцеві.
+const CONTROL_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', ' '];
+
 const player = {
     enabled: false,
     // Курсор у світових координатах.
@@ -60,6 +64,14 @@ const player = {
         return GroundUnit.deployHero(LEONIDAS_LANE, world.holdLine() - RANK_SPACING * 3);
     },
 
+    // Перше торкання керування (WASD, стрілки, щит, кнопка миші) — гравець бере Леоніда, якщо той живий.
+    takeControl() {
+        if (!this.enabled && this.leonidas) {
+            this.enabled = true;
+            this.say('YOU ARE LEONIDAS');
+        }
+    },
+
     say(text) {
         this.message = text;
         this.messageTimer = PLAYER_MESSAGE_TIME;
@@ -93,6 +105,13 @@ window.addEventListener('mousemove', event => {
 });
 
 window.addEventListener('mousedown', event => {
+    // Кліки по панелях (налаштування, довідка) Леоніда не чіпають.
+    if (event.target !== canvas) {
+        return;
+    }
+
+    player.takeControl();
+
     if (!player.enabled) {
         return;
     }
@@ -125,8 +144,12 @@ window.addEventListener('contextmenu', event => {
 window.addEventListener('keydown', event => {
     const key = event.key.toLowerCase();
 
+    if (CONTROL_KEYS.includes(key)) {
+        player.takeControl();
+    }
+
     if (player.enabled && [' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
-        // Щоб сторінка не прокручувалась.
+        // Щоб сторінка не прокручувалась (і коли керування взяли щойно).
         event.preventDefault();
     }
 
@@ -136,7 +159,9 @@ window.addEventListener('keydown', event => {
         return;
     }
 
-    if (key === '3') {
+    if (key in COMMAND_KEYS) {
+        commands.trigger(COMMAND_KEYS[key]);
+    } else if (key === '3') {
         player.toggle();
     } else if (key === 'w' || key === 'arrowup') {
         player.laneRequest = -1;

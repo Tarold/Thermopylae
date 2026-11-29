@@ -17,14 +17,18 @@ const othismos = {
         }
     },
 
+    // Хто бере участь у тиску: не утікачі, не загін з обходу, не ті, хто міняється шеренгою чи удавано відступає.
     pushers(unit) {
-        return unit.active && unit.melee && !unit.routing && !unit.flank && unit.slideTarget === null;
+        return unit.active && unit.melee && !unit.routing && !unit.flank && unit.slideTarget === null &&
+            !(unit.follower && commands.feigning);
     },
 
+    // Вага воїна в тиску; накази Леоніда (стіна щитів, уперед) додають вагу Грекам.
     weight(unit) {
         const base = unit.hero ? PUSH_HERO_WEIGHT : PUSH_WEIGHT[unit.team][unit.type];
+        const order = unit.team === GREEKS ? commands.greekPush : 1;
 
-        return base * Math.max(PUSH_STAMINA_MIN, unit.stamina);
+        return base * Math.max(PUSH_STAMINA_MIN, unit.stamina) * order;
     },
 
     updateLane(lane, deltaTime) {

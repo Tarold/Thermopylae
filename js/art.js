@@ -210,6 +210,10 @@ const Art = {
         if (unit.routing) {
             context.fillStyle = WHIP_COLOR;
             context.fillText('!', 0, -24);
+        } else if (unit.disordered) {
+            // Перс без строю (погнався за удаваним відступом).
+            context.fillStyle = WHIP_COLOR;
+            context.fillText('?', 0, -24);
         }
 
         context.restore();
@@ -478,6 +482,10 @@ const Art = {
             context.globalAlpha = 1;
         }
 
+        if (leonidas) {
+            this.drawCommands(leonidas);
+        }
+
         if (player.enabled && leonidas) {
             const spear = leonidas.javelinReload > 0 ? leonidas.javelinReload.toFixed(1) + 's' : 'READY';
             const status = `♛ LEONIDAS  HP ${Math.ceil(leonidas.health)}/${LEONIDAS_STATS.health}` +
@@ -501,6 +509,32 @@ const Art = {
         }
 
         context.restore();
+    },
+
+    // Рядок наказів над панеллю Леоніда: клавіша, назва, готовність / скільки ще діє / перезарядка.
+    // Коли Леонідом керує ШІ — ще й підказка, як узяти керування.
+    drawCommands(leonidas) {
+        const parts = Object.entries(COMMANDS).map(([id, command]) => {
+            let state = 'READY';
+
+            if (commands.timer[id] > 0) {
+                state = 'NOW';
+            } else if (commands.cooldown[id] > 0) {
+                state = Math.ceil(commands.cooldown[id]) + 's';
+            }
+
+            return `${command.key} ${command.name} ${state}`;
+        });
+
+        context.font = 'bold 12px monospace';
+        context.textAlign = 'left';
+        context.fillStyle = TEAM_COLORS[GREEKS];
+        context.fillText(parts.join('   '), 12, world.height - 30);
+
+        if (!player.enabled) {
+            context.fillStyle = LEGEND_COLOR;
+            context.fillText('WASD / CLICK — LEAD AS LEONIDAS', 12, world.height - 12);
+        }
     },
 
     // Золота зірка над легендою, що пульсує.

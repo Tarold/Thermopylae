@@ -5,12 +5,15 @@ const HELP_LINES = [
     ['F1', 'this help'],
     ['1', 'top scores to legend'],
     ['2', 'settings'],
-    ['3', 'control Leonidas'],
+    ['3', 'Leonidas: AI / you'],
     ['A / D', 'step left / right'],
     ['W / S', 'lane up / down'],
     ['LMB', 'spear (hold)'],
     ['RMB', 'throw spear at cursor'],
     ['Shift', 'shield (hold)'],
+    ['Q', 'order: feigned retreat'],
+    ['E', 'order: shield wall'],
+    ['F', 'order: forward'],
     ['R', 'new battle']
 ];
 

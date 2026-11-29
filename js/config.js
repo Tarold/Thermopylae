@@ -175,6 +175,30 @@ const PUSH_WALL_MARGIN = 40;
 // Греки, яких тиск заніс за лінію утримання, коли ворога поруч немає, повертаються назад зі швидкістю REFORM_SPEED.
 const REFORM_SPEED = 18;
 
+// Накази Леоніда (клавіші COMMAND_KEYS), поки він живий. cooldown — пауза між наказами одного виду, duration — скільки діє.
+// Удаваний відступ (Геродот, VII.211): FEIGN_FLEE_TIME с Греки біжать до стіни (FEIGN_SPEED), Перси поблизу
+// (FEIGN_LURE_RANGE від фронту Греків) кидаються навздогін і ламають стрій (disordered: швидші в FEIGN_CHASE_SPEED разів,
+// не блокують, не тримають шеренгу). Потім Греки розвертаються: FEIGN_COUNTER_TIME с б'ють у FEIGN_COUNTER_DAMAGE рази сильніше,
+// а Перси весь цей час ще без строю.
+// Стіна щитів: Греки стоять (не наступають), блок + SHIELD_WALL_BLOCK, тиск × SHIELD_WALL_PUSH.
+// Уперед: Греки можуть піти за лінію утримання на CHARGE_DISTANCE, тиск × CHARGE_PUSH.
+const COMMAND_KEYS = { q: 'feign', e: 'wall', f: 'charge' };
+const COMMANDS = {
+    feign: { key: 'Q', name: 'FEIGNED RETREAT', cooldown: 35 },
+    wall: { key: 'E', name: 'SHIELD WALL', cooldown: 25, duration: 6 },
+    charge: { key: 'F', name: 'FORWARD', cooldown: 30, duration: 6 }
+};
+const FEIGN_FLEE_TIME = 2.5;
+const FEIGN_SPEED = 32;
+const FEIGN_LURE_RANGE = 160;
+const FEIGN_CHASE_SPEED = 1.15;
+const FEIGN_COUNTER_TIME = 4;
+const FEIGN_COUNTER_DAMAGE = 2.5;
+const SHIELD_WALL_BLOCK = 0.25;
+const SHIELD_WALL_PUSH = 1.6;
+const CHARGE_DISTANCE = 90;
+const CHARGE_PUSH = 1.5;
+
 // Греки йдуть до найвужчого місця проходу (частка ширини поля) і тримають там стрій.
 // Пращники стоять на SLINGER_HOLD_BACK позаду фаланги.
 const HOLD_LINE_SHARE = 0.36;
