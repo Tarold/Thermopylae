@@ -1,37 +1,35 @@
-# ASCII Battleground
+# Thermopylae
 
-An auto-battler drawn entirely in ASCII art on an HTML5 canvas. Two armies (blue **HQ-ALPHA** and red **HQ-OMEGA**) clash across three lanes with infantry, tanks, anti-air, artillery, fighters, bombers and helicopters. Units that rack up kills are promoted to **legends** and gain new weapons. You can watch the fight or take control of an aircraft yourself.
+An ASCII auto-battler on an HTML5 canvas: 300 Greeks hold the Hot Gates against the endless Persian host (480 BC). It is a fork of [Battleground](https://github.com/Tarold/Battleground), rebuilt for the ancient setting: no aircraft, no guns. Spears, shields, javelins, slings and arrows decide the fight.
 
 Written in plain JavaScript, with no frameworks, no build step and no dependencies.
 
-**[▶ Play in the browser](https://tarold.github.io/Battleground/)**. A desktop browser is recommended because player mode uses the mouse and keyboard.
+## How the battle plays
 
-![Legendary infantry calls in an airdrop while paratroopers descend into the fight](docs/images/battle-airdrop.png)
+- **The pass.** Three lanes squeezed between the cliffs of Mount Kallidromos and the Malian Gulf. The Phocian Wall stands behind the Greeks, and the Persian camp sits on the right.
+- **The phalanx.** Greek spearmen march to the narrowest point of the pass (`HOLD_LINE_SHARE`) and hold it. They form ranks: the first two ranks reach the enemy with their spears, and the ranks behind them throw javelins over their heads.
+- **Asymmetry.** The Greeks have a finite reserve of **300**, and each reinforcement takes one man from it. The Persians keep coming, about three times as often. When the reserve is spent and the pass is empty, the Hot Gates fall. The game then shows how long you held and how many Persians fell, and starts a new battle.
+- **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
+- **"Our arrows will blot out the sun."** Every 24–36 s, all Persian archers loose a mass volley. The sky darkens, and the Greeks raise their shields overhead, stop and wait for it to pass. *"Then we shall fight in the shade."*
+- **Legends.** Warriors who rack up kills are promoted, with a slow-motion banner:
 
-![Air combat: homing missiles, bomb runs and helicopters over the frontline](docs/images/battle-air-combat.png)
+  | Unit | Legend | Perk |
+  | :--- | :--- | :--- |
+  | Hoplite | Polemarch | Shield aura: nearby allies block more often |
+  | Spartiate | Hero of Sparta | Each spear thrust hits two enemies |
+  | Helot slinger / Persian slinger | — | Two stones per throw |
+  | Sparabara | Sparabara captain | Shield aura |
+  | Immortal | Immortal champion | Each spear thrust hits two enemies |
+  | Archer | Master archer | Three fire arrows per shot |
 
-## Features
+## Units
 
-- **Seven unit types with distinct behaviour.**
-  - Infantry goes prone under fire, crawls forward and switches to an RPG against vehicles.
-  - Tanks, anti-air vehicles and self-propelled artillery fire ballistic shells.
-  - Fighters dogfight and hunt bombers first, bombers fly carpet-bombing runs, and helicopters hover over the frontline with a minigun turret.
-- **Legend system.** Kills are credited through projectiles and area damage. Once a unit reaches its threshold it is promoted with a slow-motion effect and a banner, then gains a perk:
-
-  | Unit | Legendary perk |
-  | :--- | :--- |
-  | Infantry | Radios in a transport plane that drops paratroopers |
-  | Tank | Becomes a heavy tank whose shells pierce the first enemy |
-  | Anti-air | Fires homing missile salvos |
-  | Artillery | Becomes a rocket launcher with a 6-rocket salvo |
-  | Fighter | Gains homing rockets and instant target lock |
-  | Bomber | Drops a nuke and repairs itself in flight |
-  | Helicopter | Fires unguided rocket salvos |
-
-- **Physics and ballistics.** Artillery and RPG arcs are solved for range, rockets home in and retarget when they miss, planes steer with turn rates and wobble, and shot-down aircraft crash and damage the ground below.
-- **Player mode.** Take control of a fighter, a bomber or a helicopter and fly with the mouse.
-- **Live tuning.** Sliders set unit caps per type, and a scoreboard tracks kill progress toward legend status.
-- **Effects.** Smoke trails, explosions, parachutes, radio waves, screen flashes and slow motion on promotions.
+| Greeks (left, bronze) | Persians (right, purple) |
+| :--- | :--- |
+| **Hoplite**: spear, round aspis with a Λ, javelins | **Sparabara**: spear, tall wicker shield |
+| **Spartiate**: red crest and cloak, hits harder, blocks more | **Immortal**: tall cap with a gold band, elite spearman |
+| **Helot slinger**: stands behind the phalanx | **Slinger** |
+| none | **Archer**: high arcing arrows, source of the arrow storm |
 
 ## Controls
 
@@ -39,47 +37,31 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 | :--- | :--- |
 | `F1` | Show shortcuts |
 | `1` | Toggle the scoreboard (best kills per unit type vs. kills needed for legend) |
-| `2` | Toggle the settings panel (unit count sliders) |
-| `3` | Cycle player mode: fighter → bomber → helicopter → off |
-| Mouse | Fly toward the cursor (the helicopter aims its turret at it) |
-| Left click | Machine gun |
-| Right click | Fighter: rockets · bomber: bombs or nuke · helicopter: rocket salvo (legend weapons) |
+| `2` | Toggle the settings panel (how many of each unit can be alive at once, per side) |
+| `R` | Start a new battle |
 
 ## Running
 
-Play online at **https://tarold.github.io/Battleground/**, or run it locally. There is nothing to install: clone the repository and open `index.html` in a browser.
+There is nothing to install. Clone the repository and open `index.html` in a browser.
 
 ```bash
-git clone https://github.com/Tarold/Battleground.git
-cd Battleground
+git clone https://github.com/Tarold/Thermopylae.git
+cd Thermopylae
 xdg-open index.html        # macOS: open index.html · Windows: start index.html
 ```
 
 ## Architecture
 
-The game is about 4,500 lines of vanilla ES6, split into modules by responsibility and loaded with plain `<script>` tags. Load order matters.
-
 | File | Responsibility |
 | :--- | :--- |
-| `js/config.js` | Canvas, world geometry and every balance constant (`UNIT_STATS`, `PLANE_STATS`, weapon tunables) |
-| `js/movement.js` | Pure math and physics: ground movement, ballistics, homing, aircraft steering, parachutes |
-| `js/art.js` | Drawing only: ASCII sprites for units, planes and UI overlays |
-| `js/effects.js` | Smoke, explosions, banners, area damage |
-| `js/projectile.js` | Bullets, shells, bombs, rockets and missiles: flight, hit tests, detonation |
-| `js/ground-unit.js` | Ground units: targeting, firing, RPGs, airdrop calls, legend perks |
-| `js/plane.js`, `js/helicopter.js`, `js/airdrop.js` | Aircraft AI, player control, transport plane |
-| `js/battle.js` | Spawners, the update/render loop, resizing |
-| `js/player.js`, `js/settings.js`, `js/help.js` | Player input, settings panel, help overlay |
-
-Design choices:
-
-- **Strict separation of concerns.** Physics lives in `movement.js` and drawing in `art.js`. Each entity owns its own state and behaviour.
-- **Object pooling.** Smoke particles, projectiles, ground units and airdrops are reused, so the hot loop does not allocate.
-- **Data-driven balance.** All numbers live in `config.js`, and legend perks are declared per unit type and read through a `perk` getter.
-- **Single damage pipeline.** Every kill goes through `Projectile.fire`, then `detonate`, then `damageArea` or `damagePlanesArea`, and is credited to the shooter.
+| `js/config.js` | Canvas, camera zoom, world geometry and every balance constant (`UNIT_STATS[team][type]`, spawn rates, arrow storm) |
+| `js/movement.js` | Pure math and physics: marching, projectile steps, javelin / sling / arrow ballistics |
+| `js/art.js` | Drawing only: the pass, the wall, the camp, warriors, projectiles, HUD and overlays |
+| `js/effects.js` | Particles (blood, dust, shield sparks), banners, area damage |
+| `js/projectile.js` | Javelins, stones and arrows: flight, hit tests, landing (arrows and javelins stay stuck in the ground) |
+| `js/ground-unit.js` | Warriors: melee and ranks, javelins, ranged fire, shield blocks, legends |
+| `js/arrow-storm.js` | The Persian mass volley |
+| `js/battle.js` | Spawners, the Greek reserve, defeat and restart, the update/render loop |
+| `js/settings.js`, `js/help.js` | Settings panel and help overlay |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the per-file API.
-
-## Tech stack
-
-JavaScript (ES6 classes, `'use strict'`) · HTML5 Canvas 2D · CSS. No libraries.

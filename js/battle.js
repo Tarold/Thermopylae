@@ -1,10 +1,14 @@
 'use strict';
 
-// Кожна команда на кожній лінії має незалежний таймер підкріплень.
+// Кожна команда на кожній лінії має незалежний таймер підкріплень. Перси приходять значно частіше.
 class GroundSpawner {
     constructor(team, lane) {
         this.team = team;
         this.lane = lane;
+        this.reset();
+    }
+
+    reset() {
         this.timer = 0.3 + Math.random() * 3.5;
     }
 
@@ -15,46 +19,51 @@ class GroundSpawner {
             return;
         }
 
-        const type = GroundUnit.randomType();
-        GroundUnit.deploy(this.team, type, this.lane);
-
-        // Різні інтервали та окремий вибір юніта для кожної лінії й команди.
-        this.timer = type === INFANTRY
-            ? 1.4 + Math.random() * 3.2
-            : 2.6 + Math.random() * 4.2;
+        GroundUnit.deploy(this.team, GroundUnit.randomType(this.team), this.lane);
+        this.timer = randomBetween(SPAWN_INTERVAL[this.team]);
     }
 }
 
-// Увесь стан бою: пули сутностей і спавнери.
+// Увесь стан бою: пули сутностей, спавнери, рахунок.
 const battle = {
     smoke: Array.from({ length: 1000 }, () => new Smoke()),
     projectiles: Array.from({ length: 600 }, () => new Projectile()),
-    groundUnits: Array.from({ length: 150 }, () => new GroundUnit()),
-    // Пул літаків розрахований на максимум повзунка: винищувачі, бомбардувальники, гелікоптери (порядок PLANE_KINDS),
-    // наприкінці — десантні літаки легендарної піхоти (вільні стоять у PLANE_RESPAWNING).
-    planes: [
-        ...PLANE_KINDS.flatMap(kind =>
-            Array.from({ length: settings.maxCount(kind) }, (_, index) =>
-                kind === 'heli' ? new Helicopter(index) : new Plane(index, kind))),
-        ...Array.from({ length: AIRDROP_POOL }, (_, index) => new Airdrop(index))
-    ],
+    groundUnits: Array.from({ length: GROUND_UNIT_POOL }, () => new GroundUnit()),
     banners: Array.from({ length: 8 }, () => new Banner()),
+    arrowStorm,
     slowTimer: 0,
-    flash: 0,
     showScores: false,
+    // Скільки Греків ще можуть вийти в прохід, скільки Персів загинуло, скільки секунд тримається прохід.
+    greekReserve: GREEK_RESERVE,
+    persiansSlain: 0,
+    elapsed: 0,
+    // Прохід упав: секунд до автоматичного перезапуску (0 — бій триває).
+    fallenTimer: 0,
     spawners: Array.from({ length: LANE_OFFSETS.length * 2 }, (_, index) =>
         new GroundSpawner(index % 2, Math.floor(index / 2))),
 
-    update(deltaTime, time) {
+    get over() {
+        return this.fallenTimer > 0;
+    },
+
+    update(deltaTime) {
+        if (this.over) {
+            this.fallenTimer -= deltaTime;
+
+            if (this.fallenTimer <= 0) {
+                this.restart();
+                return;
+            }
+        } else {
+            this.elapsed += deltaTime;
+            this.checkDefeat();
+        }
+
         for (const spawner of this.spawners) {
             spawner.update(deltaTime);
         }
 
-        player.update(deltaTime);
-
-        for (const plane of this.planes) {
-            plane.update(deltaTime, time);
-        }
+        this.arrowStorm.update(deltaTime);
 
         for (const unit of this.groundUnits) {
             if (unit.active) {
@@ -81,8 +90,22 @@ const battle = {
         }
     },
 
+    // Резерв вичерпано і в проході не лишилося жодного Грека — Гарячі ворота впали.
+    checkDefeat() {
+        if (this.greekReserve > 0) {
+            return;
+        }
+
+        if (this.groundUnits.some(unit => unit.active && unit.team === GREEKS)) {
+            return;
+        }
+
+        this.fallenTimer = RESTART_DELAY;
+    },
+
     render(time) {
-        Art.drawBackground();
+        context.setTransform(world.scale, 0, 0, world.scale, 0, 0);
+        Art.drawBackground(time);
 
         // Далекі лінії малюються першими, щоб ближні перекривали їх.
         for (let lane = 0; lane < LANE_OFFSETS.length; lane++) {
@@ -99,15 +122,14 @@ const battle = {
             }
         }
 
+        if (this.arrowStorm.dusk > 0.01) {
+            Art.drawDusk(this.arrowStorm.dusk);
+        }
+
+        // Снаряди поверх затемнення: «хмара стріл» має бути видно на тлі темного неба.
         for (const projectile of this.projectiles) {
             if (projectile.active) {
                 projectile.draw();
-            }
-        }
-
-        for (const plane of this.planes) {
-            if (plane.state !== PLANE_RESPAWNING) {
-                plane.draw(time);
             }
         }
 
@@ -117,129 +139,99 @@ const battle = {
             }
         }
 
+        Art.drawHud();
+
         if (this.showScores) {
-            Art.drawScores([this.topScores(0), this.topScores(1)]);
+            Art.drawScores([this.topScores(GREEKS), this.topScores(PERSIANS)]);
         }
 
-        if (player.messageTimer > 0) {
-            Art.drawPlayerMode();
-        }
-
-        if (this.flash > 0) {
-            Art.drawFlash(this.flash);
+        if (this.over) {
+            Art.drawFallen();
         }
     },
 
-    // Найкращий рахунок по кожному типу сутності команди: kills / потрібно до легенди.
+    // Найкращий рахунок по кожному типу воїна команди: kills / потрібно до легенди.
     topScores(team) {
-        const rows = UNIT_STATS.map(stats => ({
-            name: stats.name, kills: 0, needed: stats.legend.kills, legendary: false
-        }));
+        const rows = ENTITY_SETTINGS
+            .filter(entry => entry.team === team)
+            .map(entry => {
+                const stats = UNIT_STATS[team][entry.type];
 
-        for (const kind of PLANE_KINDS) {
-            rows.push({
-                name: PLANE_STATS[kind].name, kills: 0,
-                needed: PLANE_STATS[kind].legend.kills, legendary: false
+                return { type: entry.type, name: stats.name, kills: 0, needed: stats.legend.kills, legendary: false };
             });
-        }
 
         for (const unit of this.groundUnits) {
-            if (unit.active && unit.team === team) {
-                const row = rows[unit.type];
+            const row = unit.active && unit.team === team ? rows.find(candidate => candidate.type === unit.type) : null;
+
+            if (row) {
                 row.kills = Math.max(row.kills, unit.kills);
                 row.legendary = row.legendary || unit.legendary;
-            }
-        }
-
-        for (const plane of this.planes) {
-            if (plane.team === team && plane.state !== PLANE_RESPAWNING && PLANE_KINDS.includes(plane.kind)) {
-                const row = rows[UNIT_STATS.length + PLANE_KINDS.indexOf(plane.kind)];
-                row.kills = Math.max(row.kills, plane.kills);
-                row.legendary = row.legendary || plane.legendary;
             }
         }
 
         return rows;
     },
 
-    // Початкові групи теж відрізняються чисельністю, складом і розташуванням.
+    // Початок: фаланга Греків уже стоїть у проході шеренгами, Перси підходять зі свого табору.
     deployInitialForces() {
-        for (const plane of this.planes) {
-            plane.spawn();
-        }
+        for (let lane = 0; lane < LANE_OFFSETS.length; lane++) {
+            const front = world.holdLine() - lane * 6;
 
-        this.applySettings();
+            GroundUnit.deploy(GREEKS, ELITE, lane, front);
 
-        for (const spawner of this.spawners) {
-            const direction = spawner.team === 0 ? 1 : -1;
-            const advanceSpace = Math.max(0, world.width * 0.5 - world.basePosition(0) - 45);
-            const infantryCount = 2 + Math.floor(Math.random() * 4);
-            let advance = 12 + Math.random() * 25;
-
-            for (let index = 0; index < infantryCount; index++) {
-                GroundUnit.deploy(
-                    spawner.team,
-                    INFANTRY,
-                    spawner.lane,
-                    world.basePosition(spawner.team) + direction * Math.min(advanceSpace, advance)
-                );
-
-                advance += 22 + Math.random() * 34;
+            for (let rank = 1; rank <= 2; rank++) {
+                GroundUnit.deploy(GREEKS, INFANTRY, lane, front - rank * RANK_SPACING);
             }
 
-            if (Math.random() < 0.55) {
-                GroundUnit.deploy(spawner.team, GroundUnit.randomType(), spawner.lane);
+            GroundUnit.deploy(GREEKS, SLINGER, lane, front - RANK_SPACING * 2 - SLINGER_HOLD_BACK);
+
+            const persianCount = 4 + Math.floor(Math.random() * 3);
+
+            for (let index = 0; index < persianCount; index++) {
+                const x = world.basePosition(PERSIANS) - 40 - index * (20 + Math.random() * 20);
+                GroundUnit.deploy(PERSIANS, Math.random() < 0.15 ? ELITE : INFANTRY, lane, x);
             }
         }
 
-        for (let team = 0; team < TEAM_COLORS.length; team++) {
-            const antiaircraftLane = Math.floor(Math.random() * LANE_OFFSETS.length);
-            const artilleryLane = (antiaircraftLane + 1 + Math.floor(Math.random() * 2)) % LANE_OFFSETS.length;
-
-            GroundUnit.deploy(team, ANTIAIRCRAFT, antiaircraftLane);
-            GroundUnit.deploy(team, ARTILLERY, artilleryLane);
+        for (let index = 0; index < 3; index++) {
+            GroundUnit.deploy(PERSIANS, ARCHER, index % LANE_OFFSETS.length);
         }
     },
 
-    // Застосовує повзунки: зайвих юнітів прибирає одразу, літаки вмикає/вимикає по порядку пулу.
+    // Новий бій з нуля: повний резерв, чисте поле.
+    restart() {
+        for (const pool of [this.groundUnits, this.projectiles, this.smoke, this.banners]) {
+            for (const entity of pool) {
+                entity.active = false;
+            }
+        }
+
+        for (const spawner of this.spawners) {
+            spawner.reset();
+        }
+
+        this.arrowStorm.reset();
+        this.greekReserve = GREEK_RESERVE;
+        this.persiansSlain = 0;
+        this.elapsed = 0;
+        this.fallenTimer = 0;
+        this.slowTimer = 0;
+        this.deployInitialForces();
+    },
+
+    // Застосовує повзунки: зайвих воїнів прибирає одразу.
     applySettings() {
-        UNIT_STATS.forEach((_, type) => {
-            let excess = -settings.counts[ENTITY_SETTINGS[type].id];
+        for (const entry of ENTITY_SETTINGS) {
+            let excess = -settings.counts[entry.id];
 
             for (const unit of this.groundUnits) {
-                if (unit.active && unit.type === type) {
+                if (unit.active && unit.team === entry.team && unit.type === entry.type) {
                     excess++;
 
                     if (excess > 0) {
                         unit.active = false;
                     }
                 }
-            }
-        });
-
-        const used = Object.fromEntries(PLANE_KINDS.map(kind => [kind, 0]));
-
-        for (const plane of this.planes) {
-            // Десантні літаки не регулюються повзунками.
-            if (!PLANE_KINDS.includes(plane.kind)) {
-                continue;
-            }
-
-            const enabled = used[plane.kind]++ < settings.counts[plane.kind];
-
-            if (enabled === plane.enabled) {
-                continue;
-            }
-
-            plane.enabled = enabled;
-
-            if (!enabled) {
-                // Падаючий літак доживає своє, решта зникає одразу.
-                if (plane.state === PLANE_FLYING) {
-                    plane.state = PLANE_RESPAWNING;
-                }
-            } else if (plane.state === PLANE_RESPAWNING) {
-                plane.respawnTimer = 0.3 + Math.random() * 1.5;
             }
         }
     },
@@ -258,12 +250,6 @@ const battle = {
                 projectile.refreshImpactLevel();
             }
         }
-
-        for (const plane of this.planes) {
-            if (plane.state === PLANE_FLYING) {
-                Movement.keepPlaneOnField(plane);
-            }
-        }
     }
 };
 
@@ -278,7 +264,7 @@ function loop(now) {
     lastTime = now;
     const time = now / 1000;
 
-    // Уповільнення часу при підвищенні до легенди та ядерному вибуху.
+    // Уповільнення часу при підвищенні до легенди.
     let gameDelta = deltaTime;
 
     if (battle.slowTimer > 0) {
@@ -286,9 +272,7 @@ function loop(now) {
         gameDelta *= LEGEND_SLOWMO_SCALE;
     }
 
-    battle.flash = Math.max(0, battle.flash - deltaTime * 0.7);
-
-    battle.update(gameDelta, time);
+    battle.update(gameDelta);
     battle.render(time);
 
     requestAnimationFrame(loop);
@@ -296,12 +280,23 @@ function loop(now) {
 
 window.addEventListener('resize', () => battle.handleResize());
 
-// Клавіша 1 вмикає/вимикає таблицю рахунку до легенди.
+// Клавіша 1 — таблиця рахунку до легенди, R — новий бій.
 window.addEventListener('keydown', event => {
-    if (event.key === '1' && !event.repeat) {
+    if (event.repeat) {
+        return;
+    }
+
+    if (event.key === '1') {
         battle.showScores = !battle.showScores;
+    } else if (event.key === 'r' || event.key === 'R') {
+        battle.restart();
     }
 });
 
-battle.deployInitialForces();
-requestAnimationFrame(loop);
+// Перший бій розгортається на першому кадрі, коли вікно вже має справжній розмір.
+requestAnimationFrame(now => {
+    lastTime = now;
+    world.resize();
+    battle.restart();
+    loop(now);
+});

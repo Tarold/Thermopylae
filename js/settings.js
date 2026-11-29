@@ -1,6 +1,6 @@
 'use strict';
 
-// Меню налаштувань (клавіша 2): повзунок кількості для кожного типу сутності, від 0 до defaultCount * 2.
+// Меню налаштувань (клавіша 2): повзунок кількості для кожного воїна кожної команди, від 0 до defaultCount * 2.
 const settingsPanel = {
     element: null,
 
@@ -17,6 +17,7 @@ const settingsPanel = {
         for (const entry of ENTITY_SETTINGS) {
             const row = document.createElement('label');
             row.className = 'settings-row';
+            row.style.color = TEAM_COLORS[entry.team];
 
             const name = document.createElement('span');
             name.textContent = entry.label;

@@ -1,5 +1,6 @@
 'use strict';
 
+// Частинка: дим/вогонь (fire) або кольорова частинка (color: кров, пил, іскри) з власною гравітацією.
 class Smoke {
     constructor() {
         this.active = false;
@@ -10,10 +11,12 @@ class Smoke {
         this.life = 0;
         this.maximumLife = 1;
         this.fire = false;
+        this.color = null;
+        this.gravity = 0;
         this.drag = 0;
     }
 
-    launch(x, y, velocityX, velocityY, fire, lifeScale) {
+    launch(x, y, velocityX, velocityY, fire, lifeScale, color = null, gravity = 0) {
         this.drag = 0;
         this.active = true;
         this.x = x + (Math.random() - 0.5) * 4;
@@ -23,6 +26,8 @@ class Smoke {
         this.maximumLife = (0.7 + Math.random() * 0.6) * lifeScale;
         this.life = this.maximumLife;
         this.fire = fire;
+        this.color = color;
+        this.gravity = gravity;
     }
 
     update(deltaTime) {
@@ -43,78 +48,54 @@ class Smoke {
 
 let smokeIndex = 0;
 
-function spawnSmoke(x, y, velocityX, velocityY, fire = false, lifeScale = 1) {
+function spawnSmoke(x, y, velocityX, velocityY, fire = false, lifeScale = 1, color = null, gravity = 0) {
     const smoke = battle.smoke[smokeIndex];
     smokeIndex = (smokeIndex + 1) % battle.smoke.length;
-    smoke.launch(x, y, velocityX, velocityY, fire, lifeScale);
+    smoke.launch(x, y, velocityX, velocityY, fire, lifeScale, color, gravity);
     return smoke;
 }
 
-// Висока вертикальна хмара важкої бомби: стовп диму, що росте вгору, з "шапкою".
-// scale — кількість частинок, size — множник швидкостей, тобто висоти й ширини хмари.
-function spawnBombCloud(x, y, scale = 1, size = 1) {
-    const stemCount = Math.round(28 * scale);
-    const capCount = Math.round(22 * scale);
-
-    for (let index = 0; index < stemCount; index++) {
-        const height = index / Math.max(1, stemCount - 1);
-        const smoke = spawnSmoke(
-            x + (Math.random() - 0.5) * 10 * size,
-            y,
-            (Math.random() - 0.5) * 16 * size,
-            0,
-            height < 0.35,
-            2.2
-        );
-        smoke.maximumLife *= 1.4;
-        smoke.life = smoke.maximumLife;
-        smoke.velocityY = (-(15 + height * 55) - Math.random() * 8) * size;
-        smoke.drag = BOMB_CLOUD_DRAG;
-    }
-
-    for (let index = 0; index < capCount; index++) {
-        const angle = (index / capCount) * Math.PI * 2;
-        const smoke = spawnSmoke(x, y, 0, 0, false, 2.2);
-        smoke.maximumLife *= 1.4;
-        smoke.life = smoke.maximumLife;
-        smoke.velocityX = Math.cos(angle) * (15 + Math.random() * 20) * size;
-        smoke.velocityY = (-70 + Math.sin(angle) * 8 - Math.random() * 6) * size;
-        smoke.drag = BOMB_CLOUD_DRAG;
-    }
-}
-
-function spawnExplosion(x, y, count = 22) {
+// Бризки крові: летять убік від удару (direction) і падають.
+function spawnBlood(x, y, direction, count = 6) {
     for (let index = 0; index < count; index++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = 20 + Math.random() * 110;
-
-        spawnSmoke(
-            x,
-            y,
-            Math.cos(angle) * speed,
-            Math.sin(angle) * speed - 25,
-            true,
-            1.1
-        );
+        spawnSmoke(x, y, direction * (20 + Math.random() * 60), -20 - Math.random() * 40, false, 0.5, BLOOD_COLOR, 260);
     }
 }
 
-// Великий напис над юнітом (підвищення до легенди).
+// Пилюка з-під ніг або від падіння тіла.
+function spawnDust(x, y, count = 6) {
+    for (let index = 0; index < count; index++) {
+        spawnSmoke(x, y, (Math.random() - 0.5) * 50, -5, false, 0.8, DUST_COLOR);
+    }
+}
+
+// Іскри від удару в бронзовий щит.
+function spawnSpark(x, y, direction) {
+    for (let index = 0; index < 3; index++) {
+        spawnSmoke(x, y, direction * (30 + Math.random() * 40), -30 - Math.random() * 30, false, 0.25, SPARK_COLOR, 200);
+    }
+}
+
+// Великий напис над юнітом (підвищення до легенди, крики перед залпом).
 class Banner {
     constructor() {
         this.active = false;
         this.x = 0;
         this.y = 0;
         this.text = '';
+        this.color = LEGEND_COLOR;
         this.life = 0;
+        this.maximumLife = 1;
     }
 
-    launch(x, y, text) {
+    launch(x, y, text, color, life) {
         this.active = true;
         this.x = x;
         this.y = y;
         this.text = text;
-        this.life = LEGEND_BANNER_LIFE;
+        this.color = color;
+        this.life = life;
+        this.maximumLife = life;
     }
 
     update(deltaTime) {
@@ -133,14 +114,14 @@ class Banner {
 
 let bannerIndex = 0;
 
-function spawnBanner(x, y, text) {
+function spawnBanner(x, y, text, color = LEGEND_COLOR, life = LEGEND_BANNER_LIFE) {
     const banner = battle.banners[bannerIndex];
     bannerIndex = (bannerIndex + 1) % battle.banners.length;
-    banner.launch(x, y, text);
+    banner.launch(x, y, text, color, life);
 }
 
 // Підвищення до легенди: стовп світла, ударне кільце, напис і уповільнення часу.
-function spawnLegendEffect(x, y, name) {
+function spawnLegendEffect(x, y, title) {
     for (let index = 0; index < 16; index++) {
         spawnSmoke(x, y - index * 14, 0, -150, true, 1.4);
     }
@@ -152,58 +133,25 @@ function spawnLegendEffect(x, y, name) {
         spawnSmoke(x, y, Math.cos(angle) * 150, Math.sin(angle) * 35, true, 1.2);
     }
 
-    spawnBanner(x, y - 45, '★ LEGENDARY ' + name + ' ★');
+    spawnBanner(x, y - 45, '★ ' + title + ' ★');
     battle.slowTimer = LEGEND_SLOWMO_TIME;
 }
 
-// Ядерний вибух: гриб, ударна хвиля, білий спалах на весь екран.
-function spawnNuclearExplosion(x, y) {
-    spawnExplosion(x, y, 120);
-    spawnBombCloud(x, y, NUKE_CLOUD_SCALE, NUKE_CLOUD_SIZE);
-
-    const ringCount = 48;
-
-    for (let index = 0; index < ringCount; index++) {
-        const angle = (index / ringCount) * Math.PI * 2;
-        spawnSmoke(x, y, Math.cos(angle) * 420, Math.sin(angle) * 60, true, 1.5);
-    }
-
-    battle.flash = 1;
-    battle.slowTimer = NUKE_SLOWMO_TIME;
-}
-
-// Шкода по наземних ворожих юнітах у радіусі вибуху на заданій лінії.
-function damageArea(x, radius, damage, team, targetLane, owner = null) {
+// Шкода по ворожих юнітах у радіусі падіння снаряда на заданій лінії. kind — вид удару для блоку щитом.
+function damageArea(x, radius, damage, team, targetLane, owner = null, kind = 'arrow') {
     if (targetLane < 0) {
         return;
     }
 
     for (const unit of battle.groundUnits) {
-        // Парашутиста високо в повітрі вибух на землі не зачіпає.
-        if (!unit.active || unit.team === team || unit.lane !== targetLane || unit.dropHeight > radius) {
+        if (!unit.active || unit.team === team || unit.lane !== targetLane) {
             continue;
         }
 
         const distance = Math.abs(unit.x - x);
-        const unitRadius = unit.prone ? radius * PRONE_BLAST_FACTOR : radius;
-
-        if (distance < unitRadius) {
-            unit.takeDamage(damage * (1 - distance / unitRadius * 0.6), owner);
-        }
-    }
-}
-
-// Шкода по літаках у радіусі вибуху ракети (team -1 зачіпає всіх).
-function damagePlanesArea(x, y, radius, damage, team, owner = null) {
-    for (const plane of battle.planes) {
-        if (plane.team === team || plane.state !== PLANE_FLYING) {
-            continue;
-        }
-
-        const distance = Math.hypot(plane.x - x, plane.y - y);
 
         if (distance < radius) {
-            plane.takeDamage(damage * (1 - distance / radius * 0.5), owner);
+            unit.takeDamage(damage * (1 - distance / radius * 0.5), owner, kind);
         }
     }
 }
