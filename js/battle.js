@@ -1,6 +1,7 @@
 'use strict';
 
-// Кожна команда на кожній лінії має незалежний таймер підкріплень. Перси приходять значно частіше.
+// Кожна команда на кожній лінії має незалежний таймер підкріплень. Перський спавнер дає лише стрільців:
+// піхота Персів приходить хвилями (persianWaves).
 class GroundSpawner {
     constructor(team, lane) {
         this.team = team;
@@ -31,11 +32,13 @@ const battle = {
     groundUnits: Array.from({ length: GROUND_UNIT_POOL }, () => new GroundUnit()),
     banners: Array.from({ length: 8 }, () => new Banner()),
     arrowStorm,
+    waves: persianWaves,
     slowTimer: 0,
     showScores: false,
     // Скільки Греків ще можуть вийти в прохід, скільки Персів загинуло, скільки секунд тримається прохід.
     greekReserve: GREEK_RESERVE,
     persiansSlain: 0,
+    persiansDrowned: 0,
     elapsed: 0,
     // Прохід упав: секунд до автоматичного перезапуску (0 — бій триває).
     fallenTimer: 0,
@@ -63,6 +66,7 @@ const battle = {
             spawner.update(deltaTime);
         }
 
+        this.waves.update(deltaTime);
         this.arrowStorm.update(deltaTime);
 
         for (const unit of this.groundUnits) {
@@ -172,7 +176,7 @@ const battle = {
         return rows;
     },
 
-    // Початок: фаланга Греків уже стоїть у проході шеренгами, Перси підходять зі свого табору.
+    // Початок: фаланга Греків уже стоїть у проході шеренгами, біля табору — перські лучники; піхота прийде першою хвилею.
     deployInitialForces() {
         for (let lane = 0; lane < LANE_OFFSETS.length; lane++) {
             const front = world.holdLine() - lane * 6;
@@ -184,13 +188,6 @@ const battle = {
             }
 
             GroundUnit.deploy(GREEKS, SLINGER, lane, front - RANK_SPACING * 2 - SLINGER_HOLD_BACK);
-
-            const persianCount = 4 + Math.floor(Math.random() * 3);
-
-            for (let index = 0; index < persianCount; index++) {
-                const x = world.basePosition(PERSIANS) - 40 - index * (20 + Math.random() * 20);
-                GroundUnit.deploy(PERSIANS, Math.random() < 0.15 ? ELITE : INFANTRY, lane, x);
-            }
         }
 
         for (let index = 0; index < 3; index++) {
@@ -211,8 +208,10 @@ const battle = {
         }
 
         this.arrowStorm.reset();
+        this.waves.reset();
         this.greekReserve = GREEK_RESERVE;
         this.persiansSlain = 0;
+        this.persiansDrowned = 0;
         this.elapsed = 0;
         this.fallenTimer = 0;
         this.slowTimer = 0;

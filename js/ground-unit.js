@@ -24,6 +24,11 @@ class GroundUnit {
         this.animationPhase = 0;
         this.aimAngle = 0;
         this.moving = false;
+        // Скільки своїх стоїть поруч у строю (лише Греки ближнього бою, рахується щокадру).
+        this.phalanx = 0;
+        // Номер перської хвилі (0 — не з хвилі: лучники, пращники, Греки) і чи воїн тікає.
+        this.waveId = 0;
+        this.routing = false;
     }
 
     get stats() {
@@ -65,7 +70,7 @@ class GroundUnit {
 
     // Розгортає воїна у першому вільному слоті пулу (якщо такий є) і повертає його, інакше null.
     // Кожен грецький воїн бере одного з резерву (GREEK_RESERVE); коли резерв порожній — підкріплень немає.
-    static deploy(team, type, lane, initialPosition = null) {
+    static deploy(team, type, lane, initialPosition = null, waveId = 0) {
         if (team === GREEKS && battle.greekReserve <= 0) {
             return null;
         }
@@ -84,7 +89,7 @@ class GroundUnit {
             return null;
         }
 
-        unit.spawn(team, type, lane, initialPosition);
+        unit.spawn(team, type, lane, initialPosition, waveId);
 
         if (team === GREEKS) {
             battle.greekReserve--;
@@ -93,7 +98,7 @@ class GroundUnit {
         return unit;
     }
 
-    spawn(team, type, lane, initialPosition) {
+    spawn(team, type, lane, initialPosition, waveId) {
         this.active = true;
         this.generation++;
         this.team = team;
@@ -113,6 +118,9 @@ class GroundUnit {
         this.animationPhase = Math.random() * 10;
         this.aimAngle = team === GREEKS ? 0 : Math.PI;
         this.moving = false;
+        this.phalanx = 0;
+        this.waveId = waveId;
+        this.routing = false;
     }
 
     // attacker — сутність, якій зараховується вбивство (може бути null); kind — чим влучили ('melee', 'javelin', 'stone', 'arrow').
@@ -135,12 +143,13 @@ class GroundUnit {
     }
 
     // Щит: стріли без піднятого щита блокуються гірше (ARROW_BLOCK_FACTOR), з піднятим — з шансом ARROW_SHIELD_BLOCK.
+    // Хто тікає, повернувся до ворога спиною і не блокує зовсім. Фаланга й аура додають до блоку (до BLOCK_CAP).
     tryBlock(kind) {
-        if (this.stats.block === 0) {
+        if (this.stats.block === 0 || this.routing) {
             return false;
         }
 
-        const block = this.stats.block + this.auraBonus();
+        const block = Math.min(BLOCK_CAP, this.stats.block + this.auraBonus() + this.phalanxBonus());
         let chance = block;
 
         if (kind === 'arrow') {
@@ -163,6 +172,24 @@ class GroundUnit {
         }
 
         return bonus;
+    }
+
+    phalanxBonus() {
+        return Math.min(this.phalanx, PHALANX_MAX_ALLIES) * PHALANX_BLOCK_PER_ALLY;
+    }
+
+    // Скільки грецьких воїнів ближнього бою стоїть пліч-о-пліч: на своїй або сусідній лінії, ближче за PHALANX_RADIUS.
+    countPhalanx() {
+        let count = 0;
+
+        for (const ally of battle.groundUnits) {
+            if (ally !== this && ally.active && ally.team === GREEKS && ally.melee &&
+                Math.abs(ally.lane - this.lane) <= 1 && Math.abs(ally.x - this.x) < PHALANX_RADIUS) {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     addKill(value = 1) {
@@ -190,7 +217,17 @@ class GroundUnit {
 
         if (this.team === PERSIANS) {
             battle.persiansSlain++;
+            persianWaves.onLoss(this);
         }
+    }
+
+    // Перса зіштовхнули в затоку: падає з бризками, рахується як загиблий.
+    drown() {
+        this.active = false;
+        spawnSplash(this.x, world.groundLevel() + 14);
+        battle.persiansSlain++;
+        battle.persiansDrowned++;
+        persianWaves.onLoss(this);
     }
 
     update(deltaTime) {
@@ -201,7 +238,13 @@ class GroundUnit {
         this.throwTimer = Math.max(0, this.throwTimer - deltaTime);
         this.moving = false;
 
-        if (this.melee) {
+        if (this.team === GREEKS && this.melee) {
+            this.phalanx = this.countPhalanx();
+        }
+
+        if (this.routing) {
+            this.updateRout(deltaTime);
+        } else if (this.melee) {
             this.updateMelee(deltaTime);
         } else {
             this.updateRanged(deltaTime);
@@ -230,9 +273,44 @@ class GroundUnit {
             }
         }
 
-        if (distance > MELEE_STOP && !this.shieldsUp && this.throwTimer === 0 &&
-            this.canAdvance() && !this.blockedByAlly()) {
-            this.advance(deltaTime);
+        if (distance > MELEE_STOP && !this.shieldsUp && this.throwTimer === 0 && this.canAdvance()) {
+            if (!this.blockedByAlly()) {
+                this.advance(deltaTime);
+            } else if (this.isPressedToSea() && Math.random() < PRESS_DROWN_RATE * deltaTime) {
+                this.drown();
+            }
+        }
+    }
+
+    // Перс на лінії біля моря, якого в тісняві підпирають свої ззаду.
+    isPressedToSea() {
+        if (this.team !== PERSIANS || this.lane !== PRESS_LANE) {
+            return false;
+        }
+
+        let crowd = 0;
+
+        for (const ally of battle.groundUnits) {
+            const behind = ally.active && ally.team === PERSIANS && ally.lane === this.lane && ally.melee && !ally.routing
+                ? (ally.x - this.x) * -this.direction : 0;
+
+            if (behind > 0 && behind < PRESS_RADIUS) {
+                crowd++;
+            }
+        }
+
+        return crowd >= PRESS_CROWD;
+    }
+
+    // Зламана хвиля біжить до табору; біля табору офіцери з батогами повертають утікачів у строй.
+    updateRout(deltaTime) {
+        this.aimAngle = this.team === GREEKS ? 0 : Math.PI;
+        Movement.retreatGroundUnit(this, ROUT_SPEED_FACTOR, deltaTime);
+        this.moving = true;
+
+        if (this.x >= world.width * WHIP_LINE_SHARE) {
+            this.active = false;
+            persianWaves.onWhipped(this);
         }
     }
 
@@ -296,7 +374,8 @@ class GroundUnit {
     // Попереду на відстані шеренги стоїть свій воїн ближнього бою — чекаємо в другій шерензі.
     blockedByAlly() {
         for (const ally of battle.groundUnits) {
-            if (ally === this || !ally.active || ally.team !== this.team || ally.lane !== this.lane || !ally.melee) {
+            if (ally === this || !ally.active || ally.team !== this.team || ally.lane !== this.lane ||
+                !ally.melee || ally.routing) {
                 continue;
             }
 

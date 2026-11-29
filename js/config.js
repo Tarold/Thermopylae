@@ -124,11 +124,57 @@ const SLINGER_HOLD_BACK = 70;
 const GREEK_RESERVE = 300;
 
 // Підкріплення: інтервал (с) між появою юнітів на одній лінії і ваги вибору типу для кожної команди.
-const SPAWN_INTERVAL = [[3.2, 6], [0.7, 1.6]];
+// Перська піхота приходить хвилями (PERSIAN_WAVES), а спавнер Персів дає лише пращників і лучників.
+const SPAWN_INTERVAL = [[3.2, 6], [3.5, 6.5]];
 const SPAWN_WEIGHTS = [
     [0.55, 0.3, 0.15, 0],
-    [0.66, 0.12, 0.1, 0.12]
+    [0, 0, 0.45, 0.55]
 ];
+
+// Фаланга: грецький воїн ближнього бою, у якого поруч (|dx| < PHALANX_RADIUS, сусідня або своя лінія) стоять свої,
+// отримує PHALANX_BLOCK_PER_ALLY до блоку за кожного (не більше PHALANX_MAX_ALLIES). Хто вийшов зі строю — без бонусу.
+// Блок разом з аурою не більший за BLOCK_CAP. Від PHALANX_VISUAL_MIN сусідів щит світлішає.
+const PHALANX_RADIUS = 20;
+const PHALANX_BLOCK_PER_ALLY = 0.07;
+const PHALANX_MAX_ALLIES = 4;
+const PHALANX_VISUAL_MIN = 3;
+const PHALANX_RIM_COLOR = '#ffe2b0';
+const BLOCK_CAP = 0.9;
+
+// Хвилі перської піхоти. Розмір хвилі n (від 1): WAVE_BASE_SIZE + WAVE_GROWTH × (n − 1), не більше WAVE_MAX_SIZE,
+// плюс ті, кого батоги повернули з минулої хвилі. Воїни виходять по WAVE_SPAWN_RATE за секунду на випадкову лінію.
+// Кожна WAVE_IMMORTALS_EVERY-та хвиля — Безсмертні (менша, WAVE_IMMORTALS_SIZE розміру).
+// weights — частки [INFANTRY, ELITE]; breakShare — частка втрат, після якої хвиля тікає.
+// Між хвилями — пауза WAVE_PAUSE с (коли попередня вся загинула або втекла).
+const WAVE_FIRST_DELAY = 2;
+const WAVE_BASE_SIZE = 24;
+const WAVE_GROWTH = 6;
+const WAVE_MAX_SIZE = 90;
+const WAVE_SPAWN_RATE = 10;
+const WAVE_PAUSE = [6, 10];
+const WAVE_IMMORTALS_EVERY = 4;
+const WAVE_IMMORTALS_SIZE = 0.6;
+const WAVE_KINDS = {
+    levy: { name: 'MEDES AND KISSIANS', weights: [0.88, 0.12], breakShare: 0.5 },
+    immortals: { name: 'THE IMMORTALS', weights: [0.15, 0.85], breakShare: 0.75 }
+};
+const WAVE_BANNER_LIFE = 3.5;
+
+// Втеча: зламана хвиля біжить до табору (швидкість × ROUT_SPEED_FACTOR), не б'ється і не прикривається щитом.
+// Біля табору (WHIP_LINE_SHARE ширини поля) офіцери з батогами повертають їх у строй: ці воїни прийдуть з наступною хвилею
+// (лише частка ROUT_RALLY_SHARE; решта розбігається).
+const ROUT_SPEED_FACTOR = 1.4;
+const WHIP_LINE_SHARE = 0.86;
+const ROUT_RALLY_SHARE = 0.7;
+const WHIP_COLOR = '#f0e0c0';
+
+// Тиснява біля моря: перського воїна на ближній до затоки лінії (PRESS_LANE), що стоїть у натовпі
+// (не менше PRESS_CROWD своїх позаду в межах PRESS_RADIUS), з шансом PRESS_DROWN_RATE за секунду зіштовхують у воду.
+const PRESS_LANE = 2;
+const PRESS_RADIUS = 50;
+const PRESS_CROWD = 3;
+const PRESS_DROWN_RATE = 0.03;
+const SEA_SPLASH_COLOR = '#6fb4d8';
 
 // Налаштування кількості юнітів (меню на клавіші 2): одночасно живих юнітів типу type у команди team.
 // Повзунок: від 0 до defaultCount * ENTITY_COUNT_MAX_FACTOR. Типу без запису (грецькі лучники) немає взагалі.

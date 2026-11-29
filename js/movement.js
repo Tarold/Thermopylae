@@ -10,6 +10,12 @@ const Movement = {
         unit.x += direction * unit.stats.speed * deltaTime;
     },
 
+    // Втеча назад до свого табору, швидше за звичайний марш у speedFactor разів.
+    retreatGroundUnit(unit, speedFactor, deltaTime) {
+        const direction = unit.team === GREEKS ? 1 : -1;
+        unit.x -= direction * unit.stats.speed * speedFactor * deltaTime;
+    },
+
     isOutsideField(unit) {
         return unit.x < 25 || unit.x > world.width - 25;
     },

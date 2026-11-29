@@ -179,6 +179,11 @@ const Art = {
         context.translate(unit.x, unit.y);
         context.scale(scale, scale);
 
+        // Утікач розвертається спиною до ворога.
+        if (unit.routing) {
+            context.scale(-1, 1);
+        }
+
         if (unit.legendary) {
             context.shadowColor = LEGEND_COLOR;
             context.shadowBlur = 10;
@@ -202,6 +207,11 @@ const Art = {
 
         if (unit.legendary) {
             this.drawLegendStar(0, -30, time);
+        }
+
+        if (unit.routing) {
+            context.fillStyle = WHIP_COLOR;
+            context.fillText('!', 0, -24);
         }
 
         context.restore();
@@ -280,7 +290,7 @@ const Art = {
         const shoulderX = direction * SPEAR_SHOULDER_X;
         let angle = unit.aimAngle;
 
-        if (unit.shieldsUp) {
+        if (unit.shieldsUp || unit.routing) {
             angle = -Math.PI / 2;
         } else if (unit.throwTimer > 0) {
             angle = direction === 1 ? -0.6 : -Math.PI + 0.6;
@@ -339,6 +349,13 @@ const Art = {
         context.beginPath();
         context.arc(0, 0, ASPIS_RADIUS, 0, Math.PI * 2);
         context.fill();
+
+        // Щит у зімкненому строю (фаланга) має світлий обідок.
+        if (unit.phalanx >= PHALANX_VISUAL_MIN) {
+            context.strokeStyle = PHALANX_RIM_COLOR;
+            context.lineWidth = 1.2;
+            context.stroke();
+        }
 
         if (!raised) {
             context.fillStyle = '#3a2410';
@@ -535,9 +552,18 @@ const Art = {
         context.fillStyle = TEAM_COLORS[GREEKS];
         context.fillText(`Λ ${battle.greekReserve}/${GREEK_RESERVE}  ⚔ ${greeksInPass}`, 12, 10);
 
+        const waves = battle.waves;
+        let wave = '';
+
+        if (waves.number > 0 && waves.pause > 0) {
+            wave = `  ·  WAVE ${waves.number + 1} IN ${Math.ceil(waves.pause)}`;
+        } else if (waves.number > 0) {
+            wave = `  ·  WAVE ${waves.number}` + (waves.broken ? ' FLEES' : '');
+        }
+
         context.textAlign = 'center';
         context.fillStyle = '#d8d0c0';
-        context.fillText('HELD ' + this.formatTime(battle.elapsed), world.width / 2, 10);
+        context.fillText('HELD ' + this.formatTime(battle.elapsed) + wave, world.width / 2, 10);
 
         context.textAlign = 'right';
         context.fillStyle = TEAM_COLORS[PERSIANS];
@@ -564,8 +590,8 @@ const Art = {
 
         context.font = 'bold 16px monospace';
         context.fillStyle = '#d8d0c0';
-        context.fillText(`Held for ${this.formatTime(battle.elapsed)}  ·  Persians slain: ${battle.persiansSlain}`,
-            centerX, centerY + 34);
+        context.fillText(`Held for ${this.formatTime(battle.elapsed)}  ·  Waves: ${battle.waves.number}` +
+            `  ·  Persians slain: ${battle.persiansSlain} (${battle.persiansDrowned} drowned)`, centerX, centerY + 34);
 
         context.font = 'italic 14px monospace';
         context.fillStyle = '#a89c88';

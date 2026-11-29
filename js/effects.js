@@ -76,6 +76,20 @@ function spawnSpark(x, y, direction) {
     }
 }
 
+// Бризки з затоки, коли Перса зіштовхнули у воду.
+function spawnSplash(x, y) {
+    for (let index = 0; index < 8; index++) {
+        spawnSmoke(x, y, (Math.random() - 0.5) * 60, -40 - Math.random() * 50, false, 0.6, SEA_SPLASH_COLOR, 220);
+    }
+}
+
+// Удар батога над утікачем: світлі іскри вгору.
+function spawnWhipCrack(x, y) {
+    for (let index = 0; index < 4; index++) {
+        spawnSmoke(x, y, (Math.random() - 0.5) * 70, -50 - Math.random() * 40, false, 0.3, WHIP_COLOR, 200);
+    }
+}
+
 // Великий напис над юнітом (підвищення до легенди, крики перед залпом).
 class Banner {
     constructor() {

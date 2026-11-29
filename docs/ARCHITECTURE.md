@@ -2,33 +2,43 @@
 
 | File | Contents |
 |---|---|
-| `config.js` | `canvas`, `context`, `world` (camera `scale`, size in world px, `groundLevel`, `laneLevel`, `impactLevel`, `basePosition`, `holdLine`), teams `GREEKS`/`PERSIANS`, types `INFANTRY`/`ELITE`/`SLINGER`/`ARCHER`, `UNIT_STATS[team][type]`, `ENTITY_SETTINGS` + `settings` (`limit(team, type)`), spawn rates, javelin/sling/arrow/arrow-storm tunables, `clamp()`, `randomBetween()` |
-| `movement.js` | `Movement`: `advanceGroundUnit`, field bounds, `turnToward`, `stepProjectile`, `stepSmoke` (drag + gravity), ballistics (`lobbedShot`, `arrowShot`, `javelinShot`, `slingShot`, `archerShot`), `aimPointY` |
+| `config.js` | `canvas`, `context`, `world` (camera `scale`, size in world px, `groundLevel`, `laneLevel`, `impactLevel`, `basePosition`, `holdLine`), teams `GREEKS`/`PERSIANS`, types `INFANTRY`/`ELITE`/`SLINGER`/`ARCHER`, `UNIT_STATS[team][type]`, `ENTITY_SETTINGS` + `settings` (`limit(team, type)`), spawn rates, phalanx (`PHALANX_*`, `BLOCK_CAP`), waves (`WAVE_*`, `WAVE_KINDS`), rout (`ROUT_*`, `WHIP_LINE_SHARE`), press into the sea (`PRESS_*`), javelin/sling/arrow/arrow-storm tunables, `clamp()`, `randomBetween()` |
+| `movement.js` | `Movement`: `advanceGroundUnit`, `retreatGroundUnit`, field bounds, `turnToward`, `stepProjectile`, `stepSmoke` (drag + gravity), ballistics (`lobbedShot`, `arrowShot`, `javelinShot`, `slingShot`, `archerShot`), `aimPointY` |
 | `art.js` | `Art`: scene (`drawBackground` → sun, cliffs from `ridgeY`, road, sea, Phocian wall, Persian camp), warriors (`drawGroundUnit` → `drawBody` + Greek/Persian heads, `drawWarrior` = spear + `drawAspis`/`drawWickerShield`, `drawSlinger`, `drawArcher`), `drawProjectile`, `drawBanner`, `drawDusk`, `drawHud`, `drawFallen`, `drawScores`, `drawSmoke` |
-| `effects.js` | `Smoke` (smoke/fire or a coloured particle with gravity), `Banner` (own colour and life) + `spawnSmoke`, `spawnBlood`, `spawnDust`, `spawnSpark`, `spawnBanner`, `spawnLegendEffect`; `damageArea(x, radius, damage, team, lane, owner, kind)` |
+| `effects.js` | `Smoke` (smoke/fire or a coloured particle with gravity), `Banner` (own colour and life) + `spawnSmoke`, `spawnBlood`, `spawnDust`, `spawnSpark`, `spawnSplash`, `spawnWhipCrack`, `spawnBanner`, `spawnLegendEffect`; `damageArea(x, radius, damage, team, lane, owner, kind)` |
 | `projectile.js` | `segmentHitsRectangle`, `Projectile` (`static fire(options)`, `update`, `hitGroundUnit`, `land`, `draw`). `kind` = `'javelin'` / `'stone'` / `'arrow'`. Arrows (`explosionRadius = ARROW_RADIUS`) damage a small area on landing. Arrows and javelins stay stuck in the ground for `STUCK_TIME` (`stuckTimer`, `flying` getter) |
-| `ground-unit.js` | `GroundUnit`: `static deploy` (per-team cap, takes a Greek from `battle.greekReserve`), `randomType(team)`, `update` → `updateMelee` / `updateRanged`, `strike`, `tryThrowJavelin`, `canAdvance` (hold line), `blockedByAlly` (ranks), `fire`, `takeDamage(amount, attacker, kind)` → `tryBlock` + `auraBonus`, legends |
+| `ground-unit.js` | `GroundUnit`: `static deploy` (per-team cap, takes a Greek from `battle.greekReserve`), `randomType(team)`, `update` → `updateRout` / `updateMelee` / `updateRanged`, `strike`, `countPhalanx` + `phalanxBonus`, `isPressedToSea` → `drown`, `tryThrowJavelin`, `canAdvance` (hold line), `blockedByAlly` (ranks), `fire`, `takeDamage(amount, attacker, kind)` → `tryBlock` + `auraBonus`, legends |
 | `arrow-storm.js` | `arrowStorm`: timer, `start` (needs archers and Greeks), `launchArrow` (from a random archer at a random Greek), `shieldsUp`, `dusk` |
-| `battle.js` | `GroundSpawner` (per team and lane, `SPAWN_INTERVAL[team]`), `battle` (`update`, `render`, `checkDefeat`, `restart`, `deployInitialForces`, `topScores`, `applySettings`, `handleResize`), main `loop`; the first battle deploys on the first frame |
+| `waves.js` | `persianWaves`: `start` (size and kind of wave n), `spawnOne`, `onLoss` → `rout` at `breakShare`, `onWhipped` (rallied men join the next wave), `pause` between waves |
+| `battle.js` | `GroundSpawner` (per team and lane, `SPAWN_INTERVAL[team]`; Persians get only slingers and archers), `battle` (`update`, `render`, `checkDefeat`, `restart`, `deployInitialForces`, `topScores`, `applySettings`, `handleResize`), main `loop`; the first battle deploys on the first frame |
 
 ## Flow
-`loop` → `battle.update` (spawners, arrow storm, units, projectiles, particles) → `battle.render` (camera transform `world.scale`, background, units by lane, particles, dusk, projectiles over the dusk, banners, HUD).
+`loop` → `battle.update` (spawners, Persian waves, arrow storm, units, projectiles, particles) → `battle.render` (camera transform `world.scale`, background, units by lane, particles, dusk, projectiles over the dusk, banners, HUD).
 
 ## Combat
 - **Melee** (`INFANTRY`, `ELITE`): the nearest enemy within `stats.range` (`MELEE_REACH`) is struck directly (`strike` → `takeDamage(..., 'melee')`). The warrior stops at `MELEE_STOP` from the enemy, or `RANK_SPACING` behind a melee ally (`blockedByAlly`), so the second rank reaches too. Greeks never advance past `world.holdLine()`.
 - **Javelins**: only units with `stats.javelin` (Greeks) throw them, when an enemy is between `JAVELIN_MIN_RANGE` and `JAVELIN_RANGE`. They fly a low arc (`Movement.javelinShot`).
 - **Ranged** (`SLINGER`, `ARCHER`): they stand and shoot while a target is in range. Stones fly straight; arrows fly a high arc and damage a small area.
-- **Shields**: `tryBlock(kind)` uses `stats.block` (+ aura from a legend nearby). Arrows use `block × ARROW_BLOCK_FACTOR`, or `ARROW_SHIELD_BLOCK` while `shieldsUp`.
+- **Shields**: `tryBlock(kind)` uses `stats.block` + aura from a legend nearby + phalanx bonus, capped at `BLOCK_CAP`. A routing unit never blocks. Arrows use `block × ARROW_BLOCK_FACTOR`, or `ARROW_SHIELD_BLOCK` while `shieldsUp`.
 - **Kills** are credited through `attacker` (melee) or `Projectile.liveOwner` (missiles, area damage).
 
 ## Legends
 `kills` → `addKill()` → `becomeLegend()`. The threshold, HP, title and perks live in `UNIT_STATS[team][type].legend` and are read through `perk` (null if not legendary): `aura`, `cleave`, `shots`, `damage`, `fire`.
+
+## Phalanx
+Every frame a Greek melee unit counts Greek melee allies on its own or a neighbouring lane closer than `PHALANX_RADIUS` (`phalanx`). Each one adds `PHALANX_BLOCK_PER_ALLY` to its block, up to `PHALANX_MAX_ALLIES`. From `PHALANX_VISUAL_MIN` allies the aspis gets a light rim.
+
+## Persian waves and morale
+Persian infantry comes only in waves (`persianWaves`); each unit carries its `waveId`. Wave n has `WAVE_BASE_SIZE + WAVE_GROWTH × (n − 1)` men (capped) plus the men rallied from the previous rout; every `WAVE_IMMORTALS_EVERY`-th wave is the Immortals. When `breakShare` of a wave has fallen, `rout()` sets `routing` on all its men: they run back to camp, do not fight or block, and at `WHIP_LINE_SHARE` the whips send `ROUT_RALLY_SHARE` of them into the next wave. The next wave starts `WAVE_PAUSE` s after the last man of the current one is gone.
+
+**Press into the sea**: a Persian on `PRESS_LANE` who is stuck behind an ally with at least `PRESS_CROWD` allies behind him may be pushed into the gulf (`drown`, counted in `persiansSlain` and `persiansDrowned`).
 
 ## Asymmetry and defeat
 `battle.greekReserve` starts at `GREEK_RESERVE` (300) and is decremented by every Greek deploy. `checkDefeat` sets `fallenTimer` once the reserve is empty and no Greek is alive. `Art.drawFallen` shows the result, and the game restarts after `RESTART_DELAY` or on `R`.
 
 ## Where to change X
 - Balance numbers → `config.js`
+- Wave size, kinds and morale → `WAVE_*`, `WAVE_KINDS` in `config.js`; wave logic → `waves.js`
 - New unit type → const + a row in both `UNIT_STATS` teams + `ENTITY_SETTINGS`/`SPAWN_WEIGHTS` (config), sprite in `art.js`, behaviour in `ground-unit.js`
 - New missile → `kind` in `projectile.js`, ballistics in `movement.js`, look in `Art.drawProjectile`
 - Visual effect → `effects.js`

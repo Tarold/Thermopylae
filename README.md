@@ -8,7 +8,11 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 
 - **The pass.** Three lanes squeezed between the cliffs of Mount Kallidromos and the Malian Gulf. The Phocian Wall stands behind the Greeks, and the Persian camp sits on the right.
 - **The phalanx.** Greek spearmen march to the narrowest point of the pass (`HOLD_LINE_SHARE`) and hold it. They form ranks: the first two ranks reach the enemy with their spears, and the ranks behind them throw javelins over their heads.
-- **Asymmetry.** The Greeks have a finite reserve of **300**, and each reinforcement takes one man from it. The Persians keep coming, about three times as often. When the reserve is spent and the pass is empty, the Hot Gates fall. The game then shows how long you held and how many Persians fell, and starts a new battle.
+- **The phalanx.** Greeks who stand shoulder to shoulder (on their own or a neighbouring lane) block more often: up to +28% with four men around them. Their shields get a light rim. A man out of formation fights alone.
+- **Persian waves.** Xerxes throws in one contingent after another: *Medes and Kissians*, growing with every wave, and every fourth wave *the Immortals*. Slingers and archers keep coming from the camp between waves.
+- **Morale and rout.** When half of a wave has fallen (three quarters for the Immortals), the rest break and run back to camp with their backs to the spears, unable to block. At the camp the officers' whips drive most of them back into the next wave.
+- **Press into the sea.** On the lane by the gulf, men crammed in the Persian column are sometimes pushed into the water and drown.
+- **Asymmetry.** The Greeks have a finite reserve of **300**, and each reinforcement takes one man from it. The Persians have no end. When the reserve is spent and the pass is empty, the Hot Gates fall. The game then shows how long you held, how many waves came and how many Persians fell (and drowned), and starts a new battle.
 - **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
 - **"Our arrows will blot out the sun."** Every 24–36 s, all Persian archers loose a mass volley. The sky darkens, and the Greeks raise their shields overhead, stop and wait for it to pass. *"Then we shall fight in the shade."*
 - **Legends.** Warriors who rack up kills are promoted, with a slow-motion banner:
@@ -59,8 +63,9 @@ xdg-open index.html        # macOS: open index.html · Windows: start index.html
 | `js/art.js` | Drawing only: the pass, the wall, the camp, warriors, projectiles, HUD and overlays |
 | `js/effects.js` | Particles (blood, dust, shield sparks), banners, area damage |
 | `js/projectile.js` | Javelins, stones and arrows: flight, hit tests, landing (arrows and javelins stay stuck in the ground) |
-| `js/ground-unit.js` | Warriors: melee and ranks, javelins, ranged fire, shield blocks, legends |
+| `js/ground-unit.js` | Warriors: melee and ranks, phalanx, rout, press into the sea, javelins, ranged fire, shield blocks, legends |
 | `js/arrow-storm.js` | The Persian mass volley |
+| `js/waves.js` | Persian waves, morale, rout and the whips |
 | `js/battle.js` | Spawners, the Greek reserve, defeat and restart, the update/render loop |
 | `js/settings.js`, `js/help.js` | Settings panel and help overlay |
 
