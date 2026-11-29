@@ -321,11 +321,12 @@ class GroundUnit {
             persianWaves.onLoss(this);
         }
 
+        // Загибель Леоніда — кінець бою (поразка).
         if (this.hero) {
             battle.leonidasFallen = true;
             player.enabled = false;
             player.striking = false;
-            spawnBanner(this.x, this.y - 45, 'LEONIDAS HAS FALLEN', LEGEND_COLOR, WAVE_BANNER_LIFE);
+            battle.lose();
         }
     }
 

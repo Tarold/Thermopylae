@@ -734,7 +734,9 @@ const Art = {
 
         context.font = 'bold 30px monospace';
         context.fillStyle = won ? LEGEND_COLOR : TEAM_COLORS[GREEKS];
-        context.fillText(won ? 'THE HOT GATES HOLD' : 'THE HOT GATES HAVE FALLEN', centerX, centerY);
+        const title = won ? 'THE HOT GATES HOLD' : battle.leonidasFallen ? 'LEONIDAS HAS FALLEN' : 'THE HOT GATES HAVE FALLEN';
+
+        context.fillText(title, centerX, centerY);
 
         const outcome = won
             ? `Held all ${CAMPAIGN_DAYS} days`

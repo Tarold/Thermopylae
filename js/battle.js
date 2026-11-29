@@ -113,6 +113,13 @@ const battle = {
         }
     },
 
+    // Поразка: секунди до перезапуску (причину видно з leonidasFallen).
+    lose() {
+        if (!this.over) {
+            this.fallenTimer = RESTART_DELAY;
+        }
+    },
+
     // Резерв вичерпано і в проході не лишилося жодного Грека — Гарячі ворота впали.
     checkDefeat() {
         if (this.greekReserve > 0) {
