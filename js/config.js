@@ -544,6 +544,35 @@ const RESTART_DELAY = 12;
 // Helpers
 // ---------------------------------------------------------------------------
 
+// Назва клавіші за фізичним місцем (event.code), щоб WASD, Q/E/F, R і цифри працювали в будь-якій розкладці
+// (в українській event.key дав би «ц», «ф» тощо). Літери — малі латинські, цифри — '1'…, Shift — 'shift',
+// пробіл — ' ', стрілки — 'arrowup' тощо; інше — event.key малими літерами.
+function keyOf(event) {
+    const code = event.code || '';
+
+    if (code.startsWith('Key')) {
+        return code.slice(3).toLowerCase();
+    }
+
+    if (code.startsWith('Digit')) {
+        return code.slice(5);
+    }
+
+    if (code.startsWith('Numpad') && /\d$/.test(code)) {
+        return code.slice(-1);
+    }
+
+    if (code.startsWith('Shift')) {
+        return 'shift';
+    }
+
+    if (code === 'Space') {
+        return ' ';
+    }
+
+    return (event.key || '').toLowerCase();
+}
+
 function clamp(value, minimum, maximum) {
     return Math.max(minimum, Math.min(maximum, value));
 }

@@ -147,7 +147,7 @@ window.addEventListener('contextmenu', event => {
 });
 
 window.addEventListener('keydown', event => {
-    const key = event.key.toLowerCase();
+    const key = keyOf(event);
 
     if (CONTROL_KEYS.includes(key)) {
         player.takeControl();
@@ -176,5 +176,5 @@ window.addEventListener('keydown', event => {
 });
 
 window.addEventListener('keyup', event => {
-    player.keys.delete(event.key.toLowerCase());
+    player.keys.delete(keyOf(event));
 });

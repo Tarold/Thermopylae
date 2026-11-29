@@ -439,9 +439,11 @@ window.addEventListener('keydown', event => {
         return;
     }
 
-    if (event.key === '1') {
+    const key = keyOf(event);
+
+    if (key === '1') {
         battle.showScores = !battle.showScores;
-    } else if (event.key === 'r' || event.key === 'R') {
+    } else if (key === 'r') {
         battle.restart();
     }
 });

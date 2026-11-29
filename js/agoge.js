@@ -157,7 +157,7 @@ const agogePanel = {
 agogePanel.build();
 
 window.addEventListener('keydown', event => {
-    if (event.key === '4' && !event.repeat) {
+    if (keyOf(event) === '4' && !event.repeat) {
         agogePanel.toggle();
     }
 });

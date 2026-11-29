@@ -60,7 +60,7 @@ const settingsPanel = {
 settingsPanel.build();
 
 window.addEventListener('keydown', event => {
-    if (event.key === '2' && !event.repeat) {
+    if (keyOf(event) === '2' && !event.repeat) {
         settingsPanel.toggle();
     }
 });

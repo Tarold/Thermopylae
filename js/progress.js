@@ -473,7 +473,7 @@ window.addEventListener('keydown', event => {
         return;
     }
 
-    const index = Number(event.key) - 1;
+    const index = Number(keyOf(event)) - 1;
 
     if (index >= 0 && index < progress.choice.length) {
         progress.choose(index);
