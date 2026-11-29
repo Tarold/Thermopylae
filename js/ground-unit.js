@@ -404,9 +404,11 @@ class GroundUnit {
     // --- Ranged ------------------------------------------------------------
 
     // Пращник і лучник стоять і стріляють, поки бачать ціль; лучник не б'є впритул.
+    // Спершу — по ворожих стрільцях у межах дальності, інакше по найближчому ворогу.
     updateRanged(deltaTime) {
         const minimum = this.type === ARCHER ? ARCHER_MINIMUM_RANGE : 0;
-        const target = this.findGroundTarget(this.stats.range, minimum);
+        const target = this.findGroundTarget(this.stats.range, minimum, true) ??
+            this.findGroundTarget(this.stats.range, minimum);
 
         this.facing = target ? Math.sign(target.x - this.x) || this.direction : this.direction;
 
@@ -472,12 +474,13 @@ class GroundUnit {
 
     // --- Targeting ---------------------------------------------------------
 
-    findGroundTarget(range, minimumDistance = 0) {
+    // Найближчий ворог своєї лінії між minimumDistance і range (rangedOnly — лише пращники й лучники).
+    findGroundTarget(range, minimumDistance = 0, rangedOnly = false) {
         let nearestTarget = null;
         let nearestDistance = range;
 
         for (const enemy of battle.groundUnits) {
-            if (!enemy.active || enemy.team === this.team || enemy.lane !== this.lane) {
+            if (!enemy.active || enemy.team === this.team || enemy.lane !== this.lane || (rangedOnly && enemy.melee)) {
                 continue;
             }
 

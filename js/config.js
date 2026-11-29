@@ -97,7 +97,7 @@ const UNIT_STATS = [
             legend: { title: 'POLEMARCH', kills: 5, health: 10, aura: 0.15 } },
         { name: 'SPARTIATE', health: 9, javelin: true, speed: 22, range: MELEE_REACH, reload: 0.8, damage: 2.4, block: 0.55, killValue: 1,
             legend: { title: 'HERO OF SPARTA', kills: 6, health: 14, cleave: 2, damage: 3 } },
-        { name: 'HELOT SLINGER', health: 2, speed: 26, range: 230, reload: 1.4, damage: 1, block: 0, killValue: 1,
+        { name: 'HELOT SLINGER', health: 2, speed: 26, range: 320, reload: 1.4, damage: 1, block: 0, killValue: 1,
             legend: { title: 'HELOT SLINGER', kills: 4, health: 4, shots: 2 } },
         { name: 'ARCHER', health: 2, speed: 20, range: 520, reload: 2.6, damage: 1.2, block: 0, killValue: 1,
             legend: { title: 'ARCHER', kills: 4, health: 4, shots: 3 } }
@@ -107,12 +107,16 @@ const UNIT_STATS = [
             legend: { title: 'SPARABARA CAPTAIN', kills: 2, health: 6, aura: 0.1 } },
         { name: 'IMMORTAL', health: 6, speed: 24, range: MELEE_REACH, reload: 0.9, damage: 1.8, block: 0.3, killValue: 1,
             legend: { title: 'IMMORTAL CHAMPION', kills: 3, health: 9, cleave: 2, damage: 2.4 } },
-        { name: 'SLINGER', health: 2, speed: 28, range: 230, reload: 1.8, damage: 0.6, block: 0, killValue: 1,
+        { name: 'SLINGER', health: 2, speed: 28, range: 190, reload: 1.8, damage: 0.6, block: 0, killValue: 1,
             legend: { title: 'SLINGER', kills: 5, health: 4, shots: 2 } },
         { name: 'ARCHER', health: 2, speed: 20, range: 520, reload: 3.4, damage: 0.6, block: 0, killValue: 1,
             legend: { title: 'MASTER ARCHER', kills: 6, health: 4, shots: 3, fire: true } }
     ]
 ];
+
+// Пращники й лучники насамперед стріляють по ворожих стрільцях у межах дальності (контрбатарейний вогонь),
+// і лише коли таких немає — по найближчому ворогу. Ілоти б'ють далі за перських пращників, а ті підходять
+// ближче за JAVELIN_RANGE до фаланги, тож їх дістають і дротики.
 
 // Греки йдуть до найвужчого місця проходу (частка ширини поля) і тримають там стрій.
 // Пращники стоять на SLINGER_HOLD_BACK позаду фаланги.

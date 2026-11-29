@@ -16,6 +16,7 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 - **Press into the sea.** On the lane by the gulf, men crammed in the Persian column are sometimes pushed into the water and drown.
 - **Three days.** As in Herodotus, the battle lasts three days. Days 1 and 2 end at dusk: the Persians withdraw to their camp, campfires burn, and at dawn the surviving Greeks are rested and whole again. In the second night a chain of torches crosses the mountain: *Ephialtes leads the Immortals over the path*. On day 3 there is no night: every other wave of Immortals comes **from the rear**, by the Phocian Wall, and the Greeks turn to fight on both sides until the last man.
 - **Asymmetry.** The Greeks have a finite reserve of **300**, and each reinforcement takes one man from it. The Persians have no end. When the reserve is spent and the pass is empty, the Hot Gates fall. The game then shows on which day the pass fell, how long you held, how many waves came and how many Persians fell (and drowned), and starts a new battle.
+- **Counter-fire.** Slingers and archers shoot the enemy's slingers and archers first, when they can reach them.
 - **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
 - **"Our arrows will blot out the sun."** Every 24–36 s, all Persian archers loose a mass volley. The sky darkens, and the Greeks raise their shields overhead, stop and wait for it to pass. *"Then we shall fight in the shade."*
 - **Legends.** Warriors who rack up kills are promoted, with a slow-motion banner:
@@ -35,7 +36,7 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 | :--- | :--- |
 | **Hoplite**: spear, round aspis with a Λ, javelins | **Sparabara**: spear, tall wicker shield |
 | **Spartiate**: red crest and cloak, hits harder, blocks more | **Immortal**: tall cap with a gold band, elite spearman |
-| **Helot slinger**: stands behind the phalanx | **Slinger** |
+| **Helot slinger**: stands behind the phalanx, out-ranges Persian slingers | **Slinger**: comes within javelin range of the phalanx |
 | none | **Archer**: high arcing arrows, source of the arrow storm |
 
 ## Controls

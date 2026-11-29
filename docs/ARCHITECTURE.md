@@ -19,7 +19,7 @@
 ## Combat
 - **Melee** (`INFANTRY`, `ELITE`): the nearest enemy within `stats.range` (`MELEE_REACH`) is struck directly (`strike` → `takeDamage(..., 'melee')`). The warrior stops at `MELEE_STOP` from the enemy, or `RANK_SPACING` behind a melee ally (`blockedByAlly`), so the second rank reaches too. Greeks never advance past `world.holdLine()`.
 - **Javelins**: only units with `stats.javelin` (Greeks) throw them, when an enemy is between `JAVELIN_MIN_RANGE` and `JAVELIN_RANGE`. They fly a low arc (`Movement.javelinShot`).
-- **Ranged** (`SLINGER`, `ARCHER`): they stand and shoot while a target is in range. Stones fly straight; arrows fly a high arc and damage a small area.
+- **Ranged** (`SLINGER`, `ARCHER`): they stand and shoot while a target is in range. They shoot enemy slingers and archers in range first (`findGroundTarget(range, min, rangedOnly = true)`), then the nearest enemy. Helot slingers out-range Persian slingers, and Persian slingers stop inside `JAVELIN_RANGE` of the phalanx, so both javelins and helots reach them. Stones fly straight; arrows fly a high arc and damage a small area.
 - **Shields**: `tryBlock(kind)` uses `stats.block` + aura from a legend nearby + phalanx bonus, capped at `BLOCK_CAP`. A routing unit never blocks. Arrows use `block × ARROW_BLOCK_FACTOR`, or `ARROW_SHIELD_BLOCK` while `shieldsUp`.
 - **Kills** are credited through `attacker` (melee) or `Projectile.liveOwner` (missiles, area damage).
 
