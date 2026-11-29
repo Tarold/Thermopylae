@@ -71,6 +71,7 @@ const campaign = {
         for (const unit of battle.groundUnits) {
             if (unit.active && unit.team === GREEKS) {
                 unit.health = unit.legendary ? unit.stats.legend.health : unit.stats.health;
+                unit.stamina = 1;
             }
         }
 

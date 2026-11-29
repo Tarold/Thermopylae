@@ -144,6 +144,37 @@ const LEONIDAS_REGEN_DELAY = 3;
 const LANE_SWITCH_TIME = 0.25;
 const PLAYER_MESSAGE_TIME = 2.5;
 
+// Витривалість (0..1) воїнів ближнього бою. У бою (STAMINA_COMBAT_TIME с після удару чи пораненя) вона тане
+// на STAMINA_DRAIN за секунду, поза боєм відновлюється на STAMINA_RECOVER. Утомлений б'є слабше
+// (шкода × STAMINA_DAMAGE_MIN..1) і гірше тримає щит (блок × STAMINA_BLOCK_MIN..1). Леонід не втомлюється.
+const STAMINA_DRAIN = 0.1;
+const STAMINA_RECOVER = 0.15;
+const STAMINA_COMBAT_TIME = 1.2;
+const STAMINA_DAMAGE_MIN = 0.6;
+const STAMINA_BLOCK_MIN = 0.75;
+// Ротація шеренг (лише Греки): утомлений (< ROTATE_TIRED) воїн першої шеренги міняється місцями зі свіжим
+// (> ROTATE_FRESH) воїном позаду на своїй лінії, не далі ROTATE_RANGE. Обидва переходять на нове місце
+// зі швидкістю ROTATE_SPEED і в цей час не б'ються.
+const ROTATE_TIRED = 0.35;
+const ROTATE_FRESH = 0.7;
+const ROTATE_RANGE = 50;
+const ROTATE_SPEED = 70;
+
+// Отизмос (тиск щитами): коли на лінії фронти Греків і Персів зійшлися ближче за PUSH_CONTACT, кожна сторона тисне
+// вагою воїнів у глибину PUSH_DEPTH від свого фронту (PUSH_WEIGHT[team][type] × витривалість, не менше PUSH_STAMINA_MIN).
+// Обидві маси зсуваються в бік слабшої зі швидкістю PUSH_SPEED × (різниця / сума ваг), не швидше за PUSH_MAX.
+// Греків не можна відтіснити далі за PUSH_WALL_MARGIN від стіни. Леонід важить PUSH_HERO_WEIGHT.
+const PUSH_CONTACT = MELEE_REACH;
+const PUSH_DEPTH = 50;
+const PUSH_WEIGHT = [[1.3, 1.6, 0, 0], [0.8, 1.1, 0, 0]];
+const PUSH_HERO_WEIGHT = 2.5;
+const PUSH_STAMINA_MIN = 0.3;
+const PUSH_SPEED = 30;
+const PUSH_MAX = 14;
+const PUSH_WALL_MARGIN = 40;
+// Греки, яких тиск заніс за лінію утримання, коли ворога поруч немає, повертаються назад зі швидкістю REFORM_SPEED.
+const REFORM_SPEED = 18;
+
 // Греки йдуть до найвужчого місця проходу (частка ширини поля) і тримають там стрій.
 // Пращники стоять на SLINGER_HOLD_BACK позаду фаланги.
 const HOLD_LINE_SHARE = 0.36;
@@ -214,7 +245,7 @@ const FLANK_SPAWN_X = 40;
 // На світанку останнього дня Леонід відпускає союзників (Геродот, VII.220): резерв Греків зменшується на цю частку.
 const ALLIES_DISMISSED_SHARE = 0.4;
 // Перемога: якщо Греки протрималися весь останній день (LAST_DAY_LENGTH с), Ксеркс відступає.
-const LAST_DAY_LENGTH = 330;
+const LAST_DAY_LENGTH = 300;
 const CAMPFIRE_COLORS = ['#ffe65a', '#ff9a3a', '#ff5a28'];
 const TORCH_COUNT = 14;
 

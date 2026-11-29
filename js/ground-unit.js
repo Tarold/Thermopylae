@@ -38,6 +38,10 @@ class GroundUnit {
         this.regenerating = false;
         // Секунд від останнього поранення (для лікування Леоніда).
         this.sinceWound = 0;
+        // Витривалість 0..1, скільки ще триває «у бою» і куди воїн переходить під час ротації шеренг (null — нікуди).
+        this.stamina = 1;
+        this.combatTimer = 0;
+        this.slideTarget = null;
     }
 
     get stats() {
@@ -161,10 +165,22 @@ class GroundUnit {
         this.phalanx = 0;
         this.waveId = waveId;
         this.routing = false;
+        this.stamina = 1;
+        this.combatTimer = 0;
+        this.slideTarget = null;
+    }
+
+    // Наскільки втома зменшує шкоду (STAMINA_DAMAGE_MIN..1).
+    get fatigueDamage() {
+        return STAMINA_DAMAGE_MIN + (1 - STAMINA_DAMAGE_MIN) * this.stamina;
     }
 
     // attacker — сутність, якій зараховується вбивство (може бути null); kind — чим влучили ('melee', 'javelin', 'stone', 'arrow').
     takeDamage(amount, attacker = null, kind = 'melee') {
+        if (kind === 'melee') {
+            this.combatTimer = STAMINA_COMBAT_TIME;
+        }
+
         if (this.tryBlock(kind)) {
             spawnSpark(this.x + this.facing * ASPIS_X, this.y - 8, -this.facing);
             return;
@@ -194,7 +210,8 @@ class GroundUnit {
             return Math.random() < LEONIDAS_SHIELD_BLOCK;
         }
 
-        const block = Math.min(BLOCK_CAP, this.stats.block + this.auraBonus() + this.phalanxBonus());
+        const fatigue = STAMINA_BLOCK_MIN + (1 - STAMINA_BLOCK_MIN) * this.stamina;
+        const block = Math.min(BLOCK_CAP, (this.stats.block + this.auraBonus() + this.phalanxBonus()) * fatigue);
         let chance = block;
 
         if (kind === 'arrow') {
@@ -322,9 +339,13 @@ class GroundUnit {
 
         if (this.hero) {
             this.regenerate(deltaTime);
+        } else if (this.melee) {
+            this.updateStamina(deltaTime);
         }
 
-        if (this.controlled) {
+        if (this.slideTarget !== null) {
+            this.updateSlide(deltaTime);
+        } else if (this.controlled) {
             this.updatePlayer(deltaTime);
         } else if (this.routing) {
             this.updateRout(deltaTime);
@@ -332,6 +353,62 @@ class GroundUnit {
             this.updateMelee(deltaTime);
         } else {
             this.updateRanged(deltaTime);
+        }
+    }
+
+    // --- Stamina and rank rotation -----------------------------------------
+
+    updateStamina(deltaTime) {
+        this.combatTimer = Math.max(0, this.combatTimer - deltaTime);
+
+        const change = this.combatTimer > 0 ? -STAMINA_DRAIN : STAMINA_RECOVER;
+
+        this.stamina = clamp(this.stamina + change * deltaTime, 0, 1);
+
+        if (this.team === GREEKS && this.combatTimer > 0 && this.stamina < ROTATE_TIRED && this.slideTarget === null) {
+            this.tryRotate();
+        }
+    }
+
+    // Утомлений грецький воїн першої шеренги міняється місцями з найближчим свіжим воїном позаду.
+    tryRotate() {
+        let partner = null;
+        let partnerDistance = ROTATE_RANGE;
+
+        for (const ally of battle.groundUnits) {
+            if (!ally.active || ally === this || ally.hero || ally.team !== GREEKS || !ally.melee ||
+                ally.lane !== this.lane || ally.slideTarget !== null || ally.stamina < ROTATE_FRESH) {
+                continue;
+            }
+
+            const behind = (this.x - ally.x) * this.facing;
+
+            if (behind > 0 && behind < partnerDistance) {
+                partner = ally;
+                partnerDistance = behind;
+            }
+        }
+
+        if (partner) {
+            this.slideTarget = partner.x;
+            partner.slideTarget = this.x;
+            partner.facing = this.facing;
+        }
+    }
+
+    // Перехід на нове місце під час ротації: воїн іде крізь своїх і не б'ється.
+    updateSlide(deltaTime) {
+        const step = ROTATE_SPEED * deltaTime;
+        const distance = this.slideTarget - this.x;
+
+        this.moving = true;
+        this.aimAngle = this.facing === 1 ? -0.35 : -Math.PI + 0.35;
+
+        if (Math.abs(distance) <= step) {
+            this.x = this.slideTarget;
+            this.slideTarget = null;
+        } else {
+            this.x += Math.sign(distance) * step;
         }
     }
 
@@ -357,6 +434,17 @@ class GroundUnit {
             if (!this.shieldsUp) {
                 this.tryThrowJavelin();
             }
+        }
+
+        // Тиск заніс грецького воїна за лінію утримання, а ворога поруч уже немає — повертається в стрій.
+        // Відходить, доки не впреться в наступну шеренгу (RANK_SPACING).
+        if (this.team === GREEKS && distance > MELEE_REACH * 1.5 && this.x > world.holdLine() + 2) {
+            if (!this.blockedByAlly(-1)) {
+                this.x -= REFORM_SPEED * deltaTime;
+                this.moving = true;
+            }
+
+            return;
         }
 
         if (distance > MELEE_STOP && !this.shieldsUp && this.throwTimer === 0 && this.canAdvance(this.facing)) {
@@ -459,8 +547,9 @@ class GroundUnit {
     strike(target) {
         this.reload = this.stats.reload * (0.85 + Math.random() * 0.3);
         this.strikeTimer = STRIKE_TIME;
+        this.combatTimer = STAMINA_COMBAT_TIME;
 
-        const damage = this.perk?.damage ?? this.stats.damage;
+        const damage = (this.perk?.damage ?? this.stats.damage) * this.fatigueDamage;
         const victims = this.perk?.cleave ? this.findGroundTargets(this.stats.range, this.perk.cleave) : [target];
 
         for (const victim of victims) {

@@ -10,12 +10,14 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 
 - **The pass.** Three lanes squeezed between the cliffs of Mount Kallidromos and the Malian Gulf. The Phocian Wall stands behind the Greeks, and the Persian camp sits on the right.
 - **The phalanx.** Greek spearmen march to the narrowest point of the pass (`HOLD_LINE_SHARE`) and hold it. They form ranks: the first two ranks reach the enemy with their spears, and the ranks behind them throw javelins over their heads.
+- **Othismos (the shove).** Where the fronts meet, both masses push: the Greeks with the weight of their shields, the Persians with the depth of their column. The front slides toward the weaker side; a strong wave can drive the Greeks back toward the Wall, a tired wave gets shoved down the pass. When the enemy is gone, the Greeks step back to their line.
+- **Fatigue and rotation.** Men in the fight tire: they hit softer, block worse and look paler. A worn-out Greek in the front rank swaps places with a fresh man behind him, so the phalanx keeps shuffling, as the Greeks really did. Persians do not rotate; fresh waves replace them. Leonidas never tires.
 - **The phalanx.** Greeks who stand shoulder to shoulder (on their own or a neighbouring lane) block more often: up to +16% with four men around them. Their shields get a light rim. A man out of formation fights alone.
 - **Persian waves.** Xerxes throws in one contingent after another: *Medes and Kissians*, growing with every wave, and every fourth wave *the Immortals*. Slingers and archers keep coming from the camp between waves.
 - **Morale and rout.** When three quarters of a wave have fallen (85% for the Immortals), the rest break and run back to camp with their backs to the spears, unable to block. At the camp the officers' whips drive most of them back into the next wave.
 - **Press into the sea.** On the lane by the gulf, men crammed in the Persian column are sometimes pushed into the water and drown.
 - **Three days.** As in Herodotus, the battle lasts three days, about 7 minutes in all. Days 1 and 2 (80 s each) end at dusk: the Persians withdraw to their camp, campfires burn, and at dawn the surviving Greeks are rested and whole again. In the second night a chain of torches crosses the mountain: *Ephialtes leads the Immortals over the path*. On day 3 there is no night. At dawn Leonidas dismisses the allies (the reserve shrinks by 40%), and every wave closes in like pincers: half of it comes from the front, half are Immortals **from the rear**, by the Phocian Wall. The Greeks turn to fight on both sides.
-- **Victory or death.** Hold the pass through the whole of day 3 (5½ minutes, the countdown is at the top) and Xerxes turns back: *the Hot Gates hold*. Left to the AI, the Greeks win about one battle in three; take control of Leonidas to do better.
+- **Victory or death.** Hold the pass through the whole of day 3 (5 minutes, the countdown is at the top) and Xerxes turns back: *the Hot Gates hold*. Left to the AI, the Greeks win about one battle in six; take control of Leonidas to do better.
 - **Asymmetry.** The Greeks have a finite reserve of **300**, and each reinforcement takes one man from it. The Persians have no end. When the reserve is spent and the pass is empty, the Hot Gates fall. The game then shows on which day the pass fell, how long you held, how many waves came and how many Persians fell (and drowned), and starts a new battle.
 - **Counter-fire.** Slingers and archers shoot the enemy's slingers and archers first, when they can reach them.
 - **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
@@ -79,6 +81,7 @@ xdg-open index.html        # macOS: open index.html · Windows: start index.html
 | `js/ground-unit.js` | Warriors: melee and ranks, phalanx, rout, press into the sea, javelins, ranged fire, shield blocks, legends |
 | `js/arrow-storm.js` | The Persian mass volley |
 | `js/waves.js` | Persian waves, morale, rout and the whips |
+| `js/othismos.js` | The shove: where the fronts meet, the stronger mass pushes the line |
 | `js/campaign.js` | The three days: dusk, night, dawn, the betrayal and the attack from the rear |
 | `js/battle.js` | Spawners, the Greek reserve, defeat and restart, the update/render loop |
 | `js/player.js` | Player input and Leonidas (mode toggle, summon, keys and mouse) |

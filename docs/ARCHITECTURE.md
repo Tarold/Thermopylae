@@ -10,6 +10,7 @@
 | `ground-unit.js` | `GroundUnit`: `static deploy` (per-team cap, takes a Greek from `battle.greekReserve`), `randomType(team)`, `update` → `updateRout` / `updateMelee` / `updateRanged`, `strike`, `countPhalanx` + `phalanxBonus`, `isPressedToSea` → `drown`, `tryThrowJavelin`, `canAdvance` (hold line), `blockedByAlly` (ranks), `fire`, `takeDamage(amount, attacker, kind)` → `tryBlock` + `auraBonus`, legends |
 | `arrow-storm.js` | `arrowStorm`: timer, `start` (needs archers and Greeks), `launchArrow` (from a random archer at a random Greek), `shieldsUp`, `dusk` |
 | `waves.js` | `persianWaves`: `start` (size and kind of wave n), `spawnOne`, `onLoss` → `rout` at `breakShare`, `onWhipped` (rallied men join the next wave), `pause` between waves, `nightfall` / `dawn`; on the last day every wave is a pincer: `spawnOne` puts `LAST_DAY_REAR_SHARE` of its men in the rear (`flank`, `WAVE_KINDS.rear` weights) |
+| `othismos.js` | `othismos.update`: per lane, if the Greek and Persian fronts are within `PUSH_CONTACT`, sums `weight` (`PUSH_WEIGHT[team][type]` or `PUSH_HERO_WEIGHT`, × stamina) of each mass within `PUSH_DEPTH` and shifts both masses by `PUSH_SPEED × (difference / total)` (≤ `PUSH_MAX`); never pushes the Greeks into the Wall; `push[lane]` keeps the last speed |
 | `campaign.js` | `campaign`: `day`, `night`, `clock`, `darkness`, `timeLeft`, `lastDay`, `betrayalNight`; `nightfall` (Persians withdraw) and `dawn` (Greeks healed, next day) |
 | `player.js` | `player`: `enabled`, `toggle` (key 3), `summon` → `GroundUnit.deployHero`, input state (`keys`, `mouseX/Y` in world px, `striking`, `shield`, `takeLaneRequest`, `takeThrowRequest`), message |
 | `battle.js` | `GroundSpawner` (per team and lane, `SPAWN_INTERVAL[team]`; Persians get only slingers and archers), `battle` (`update`, `render`, `checkDefeat`, `restart`, `deployInitialForces`, `topScores`, `applySettings`, `handleResize`), main `loop`; the first battle deploys on the first frame |
@@ -26,6 +27,9 @@
 
 ## Legends
 `kills` → `addKill()` → `becomeLegend()`. The threshold, HP, title and perks live in `UNIT_STATS[team][type].legend` and are read through `perk` (null if not legendary): `aura`, `cleave`, `shots`, `damage`, `fire`.
+
+## Stamina, rotation and the shove
+Melee units have `stamina` (0..1). `updateStamina` drains it by `STAMINA_DRAIN`/s while `combatTimer` > 0 (set by a strike or a melee hit) and restores it by `STAMINA_RECOVER`/s otherwise; damage is multiplied by `fatigueDamage` and block by `STAMINA_BLOCK_MIN..1`. A Greek in combat below `ROTATE_TIRED` calls `tryRotate`: he swaps places with the nearest ally behind him (within `ROTATE_RANGE`, stamina > `ROTATE_FRESH`); both walk there in `updateSlide` (`slideTarget`) and do not fight meanwhile. Leonidas has no stamina drain. Dawn restores stamina. After a shove carried Greeks past the hold line and no enemy is near, they walk back at `REFORM_SPEED` until they meet the rank behind them.
 
 ## Phalanx
 Every frame a Greek melee unit counts Greek melee allies on its own or a neighbouring lane closer than `PHALANX_RADIUS` (`phalanx`). Each one adds `PHALANX_BLOCK_PER_ALLY` to its block, up to `PHALANX_MAX_ALLIES`. From `PHALANX_VISUAL_MIN` allies the aspis gets a light rim.

@@ -34,6 +34,7 @@ const battle = {
     arrowStorm,
     waves: persianWaves,
     campaign,
+    othismos,
     slowTimer: 0,
     showScores: false,
     // Скільки Греків ще можуть вийти в прохід, скільки Персів загинуло, скільки секунд тримається прохід.
@@ -89,6 +90,8 @@ const battle = {
                 unit.update(deltaTime);
             }
         }
+
+        this.othismos.update(deltaTime);
 
         for (const projectile of this.projectiles) {
             if (projectile.active) {
@@ -244,6 +247,7 @@ const battle = {
         this.arrowStorm.reset();
         this.waves.reset();
         this.campaign.reset();
+        this.othismos.reset();
         this.greekReserve = GREEK_RESERVE;
         this.persiansSlain = 0;
         this.persiansDrowned = 0;

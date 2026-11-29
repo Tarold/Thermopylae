@@ -184,7 +184,8 @@ const Art = {
             context.shadowBlur = 10;
         }
 
-        context.globalAlpha = 0.6 + unit.lane * 0.2;
+        // Утомлені воїни блідіші.
+        context.globalAlpha = (0.6 + unit.lane * 0.2) * (0.65 + 0.35 * unit.stamina);
         context.fillStyle = TEAM_COLORS[unit.team];
         context.strokeStyle = TEAM_COLORS[unit.team];
         context.textAlign = 'center';
