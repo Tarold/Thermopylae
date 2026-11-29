@@ -389,6 +389,10 @@ class GroundUnit {
         if (this.squadName) {
             battle.fallenHeroes.push(this.squadName);
         }
+
+        if (this.flank) {
+            battle.noteRearLoss();
+        }
         spawnBlood(this.x, this.y - 6, -this.facing, 8);
         spawnDust(this.x, this.y, 5);
 
@@ -448,6 +452,10 @@ class GroundUnit {
         } else {
             this.updateRanged(deltaTime);
         }
+
+        if (this.active) {
+            this.keepInsideWall();
+        }
     }
 
     // --- Stamina and rank rotation -----------------------------------------
@@ -455,7 +463,8 @@ class GroundUnit {
     updateStamina(deltaTime) {
         this.combatTimer = Math.max(0, this.combatTimer - deltaTime);
 
-        const change = this.combatTimer > 0 ? -STAMINA_DRAIN * campaign.staminaFactor : STAMINA_RECOVER;
+        const twoFronts = this.team === GREEKS && battle.twoFronts ? TWO_FRONT_DRAIN : 1;
+        const change = this.combatTimer > 0 ? -STAMINA_DRAIN * campaign.staminaFactor * twoFronts : STAMINA_RECOVER;
 
         this.stamina = clamp(this.stamina + change * deltaTime, 0, 1);
 
@@ -507,10 +516,13 @@ class GroundUnit {
     }
 
     // Удаваний відступ: воїн розвертається й біжить до стіни (не ближче за PUSH_WALL_MARGIN), не б'ючись.
+    // Коли тил атакують, відступ іде аж до стіни («до стіни!»), щоб ударити по Безсмертних.
     updateFeign(deltaTime) {
+        const limit = commands.toWall ? battle.wallX + WALL_INNER : world.basePosition(GREEKS) + PUSH_WALL_MARGIN;
+
         this.facing = -this.direction;
         this.aimAngle = this.facing === 1 ? -0.35 : -Math.PI + 0.35;
-        this.x = Math.max(world.basePosition(GREEKS) + PUSH_WALL_MARGIN, this.x - FEIGN_SPEED * deltaTime);
+        this.x = Math.max(limit, this.x - FEIGN_SPEED * deltaTime);
         this.moving = true;
     }
 
@@ -519,22 +531,36 @@ class GroundUnit {
     // Воїн ближнього бою: розвертається до найближчого ворога (з будь-якого боку, бо на день 3 Перси є й у тилу),
     // б'є його списом у межах досяжності, інакше метає дротик і підходить, поки не впреться в нього чи в спину свого.
     updateMelee(deltaTime) {
-        const nearest = this.findGroundTarget(Infinity);
+        let nearest = this.findGroundTarget(Infinity);
+
+        // Грек тримає фронт: далекий тил (Безсмертні за стіною чи в проломі) не відволікає його.
+        if (this.follower && nearest?.flank && Math.abs(nearest.x - this.x) > REAR_REACT_DISTANCE) {
+            nearest = this.findGroundTarget(Infinity, 0, false, false, true);
+        }
+
         const distance = nearest ? Math.abs(nearest.x - this.x) : Infinity;
 
         this.facing = nearest ? Math.sign(nearest.x - this.x) || this.direction : this.direction;
 
-        // Безсмертні з тилу спершу ламають Фокейську стіну (якщо поруч немає Грека, з яким можна битися).
-        if (this.flank && battle.wall.hp > 0 && this.x < battle.wallX && distance >= this.stats.range) {
-            this.attackWall(deltaTime);
+        // Безсмертні з тилу, поки стіна перекриває їхню лінію, ламають її (Греків за парапетом не дістають),
+        // а після пролому йдуть до нього.
+        if (this.flank && this.x < battle.wallX && battle.wallBlocks(this.lane)) {
+            if (battle.wall.hp > 0) {
+                this.attackWall(deltaTime);
+            } else {
+                this.lane = battle.breachLane;
+            }
+
             return;
         }
 
-        if (distance < this.stats.range) {
+        const reach = this.reachTo(nearest);
+
+        if (distance < reach) {
             this.aimAngle = Math.atan2(Movement.aimPointY(nearest) - (this.y + SPEAR_SHOULDER_Y), nearest.x - this.x);
 
             if (this.reload <= 0 && !this.shieldsUp) {
-                this.strike(nearest);
+                this.strike(nearest, reach);
             }
         } else {
             this.aimAngle = this.facing === 1 ? 0 : Math.PI;
@@ -546,7 +572,7 @@ class GroundUnit {
 
         // Тиск заніс грецького воїна за лінію утримання, а ворога поруч уже немає — повертається в стрій.
         // Офіцер не лізе в бій: стоїть позаду своєї хвилі й час від часу хльоскає батогом.
-        if (this.officer && distance < OFFICER_STANDOFF && distance > this.stats.range) {
+        if (this.officer && distance < OFFICER_STANDOFF && distance > reach) {
             this.updateOfficerWhip(deltaTime);
             return;
         }
@@ -568,6 +594,29 @@ class GroundUnit {
             } else if (this.isPressedToSea() && Math.random() < PRESS_DROWN_RATE * deltaTime) {
                 this.drown();
             }
+        }
+    }
+
+    // Чи воїн стоїть на стіні зсередини (захисник).
+    get atWall() {
+        return this.team === GREEKS && battle.wall.hp > 0 && this.x - battle.wallX < WALL_INNER + WALL_DEFENDER_ZONE;
+    }
+
+    // Досяжність удару по цілі: Грек біля стіни дістає через парапет тих, хто її ламає.
+    reachTo(target) {
+        if (target && this.atWall && target.x < battle.wallX) {
+            return WALL_STRIKE_REACH;
+        }
+
+        return this.stats.range;
+    }
+
+    // Греки не проходять крізь стіну там, де вона ще стоїть.
+    keepInsideWall() {
+        const inner = battle.wallX + WALL_INNER;
+
+        if (this.team === GREEKS && this.x < inner && battle.wallBlocks(this.lane)) {
+            this.x = inner;
         }
     }
 
@@ -627,7 +676,8 @@ class GroundUnit {
             this.moving = true;
         }
 
-        const victims = this.findGroundTargets(this.stats.range, this.perk.cleave)
+        const range = this.atWall && this.facing < 0 ? WALL_STRIKE_REACH : this.stats.range;
+        const victims = this.findGroundTargets(range, this.perk.cleave)
             .filter(enemy => Math.sign(enemy.x - this.x) === this.facing);
 
         this.aimAngle = victims.length > 0
@@ -711,13 +761,13 @@ class GroundUnit {
     }
 
     // Удар списом; легенда з cleave зачіпає кількох найближчих ворогів у межах досяжності.
-    strike(target) {
+    strike(target, reach = this.stats.range) {
         this.reload = this.stats.reload * (0.85 + Math.random() * 0.3);
         this.strikeTimer = STRIKE_TIME;
         this.combatTimer = STAMINA_COMBAT_TIME;
 
         const damage = (this.perk?.damage ?? this.stats.damage) * this.fatigueDamage * this.damageFactor;
-        const victims = this.perk?.cleave ? this.findGroundTargets(this.stats.range, this.perk.cleave) : [target];
+        const victims = this.perk?.cleave ? this.findGroundTargets(reach, this.perk.cleave) : [target];
 
         for (const victim of victims) {
             // Сокира розбиває щит, навіть якщо удар прийнято на щит.
@@ -820,8 +870,12 @@ class GroundUnit {
     // Ілоти (COUNTER_FIRE[team]) спершу б'ють ворожих стрільців у межах дальності; перські стрільці — по фаланзі.
     updateRanged(deltaTime) {
         const minimum = this.type === ARCHER ? ARCHER_MINIMUM_RANGE : 0;
+        // Коли фаланга біля стіни, ілоти насамперед кидають каміння в тих, хто її ламає; далі — стрільці, далі — найближчий.
+        const wallAttacker = this.team === GREEKS && battle.wallManned
+            ? this.findGroundTarget(this.stats.range, minimum, false, true)
+            : null;
         const priority = COUNTER_FIRE[this.team] ? this.findGroundTarget(this.stats.range, minimum, true) : null;
-        const target = priority ?? this.findGroundTarget(this.stats.range, minimum);
+        const target = wallAttacker ?? priority ?? this.findGroundTarget(this.stats.range, minimum);
 
         this.facing = target ? Math.sign(target.x - this.x) || this.direction : this.direction;
 
@@ -895,12 +949,14 @@ class GroundUnit {
     // --- Targeting ---------------------------------------------------------
 
     // Найближчий ворог своєї лінії між minimumDistance і range (rangedOnly — лише пращники й лучники).
-    findGroundTarget(range, minimumDistance = 0, rangedOnly = false) {
+    // flankOnly — лише загін з обходу (тил); noFlank — усі, крім нього.
+    findGroundTarget(range, minimumDistance = 0, rangedOnly = false, flankOnly = false, noFlank = false) {
         let nearestTarget = null;
         let nearestDistance = range;
 
         for (const enemy of battle.groundUnits) {
-            if (!enemy.active || enemy.team === this.team || enemy.lane !== this.lane || (rangedOnly && enemy.melee)) {
+            if (!enemy.active || enemy.team === this.team || enemy.lane !== this.lane || (rangedOnly && enemy.melee) ||
+                (flankOnly && !enemy.flank) || (noFlank && enemy.flank)) {
                 continue;
             }
 

@@ -15,7 +15,7 @@ const HINTS = [
         when: () => battle.groundUnits.some(unit => unit.active && unit.officer) },
     { id: 'axe', text: 'AXEMEN SHATTER SHIELDS — KILL THEM FIRST OR LOCK SHIELDS (E)',
         when: () => battle.groundUnits.some(unit => unit.active && unit.axeman && unit.x < world.holdLine() + 150) },
-    { id: 'rear', text: 'IMMORTALS ARE BREAKING THE WALL BEHIND YOU — TURN AND DEFEND IT',
+    { id: 'rear', text: 'IMMORTALS AT THE WALL — Q: FALL BACK TO IT AND STRIKE THEM OVER THE PARAPET',
         when: () => campaign.lastDay && battle.groundUnits.some(unit => unit.active && unit.flank) }
 ];
 

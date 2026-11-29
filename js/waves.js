@@ -21,6 +21,8 @@ const persianWaves = {
     leaps: 0,
     surge: false,
     jumpTimer: 0,
+    // Тиловий загін цієї хвилі втік у гори: до кінця хвилі з тилу ніхто не приходить.
+    rearBroken: false,
     pause: WAVE_FIRST_DELAY,
 
     reset() {
@@ -104,6 +106,7 @@ const persianWaves = {
         this.size = Math.round(base * scale * surge) + this.rallied;
         this.officersLeft = this.kind === WAVE_KINDS.levy ? OFFICERS_PER_WAVE : 0;
         this.breakBonus = 0;
+        this.rearBroken = false;
         this.rallied = 0;
         this.spawnLeft = this.size;
         this.spawnClock = 0;
@@ -124,7 +127,7 @@ const persianWaves = {
     // Один воїн хвилі на випадкову лінію (в останній день — з шансом LAST_DAY_REAR_SHARE у тилу Греків).
     // Якщо пул чи ліміт повні — спробуємо на наступному кроці.
     spawnOne() {
-        const flank = campaign.lastDay && Math.random() < progress.rearShare;
+        const flank = campaign.lastDay && !this.rearBroken && Math.random() < progress.rearShare;
         const weights = flank ? WAVE_KINDS.rear.weights : this.kind.weights;
         const type = Math.random() < weights[0] ? INFANTRY : ELITE;
         const lane = Math.floor(Math.random() * LANE_OFFSETS.length);
@@ -165,7 +168,8 @@ const persianWaves = {
             this.breakBonus += OFFICER_BREAK;
             spawnBanner(unit.x, unit.y - 45, 'THE OFFICER FALLS!', TEAM_COLORS[GREEKS], WAVE_BANNER_LIFE * 0.7);
         } else {
-            this.lost++;
+            // Під наказом «Уперед» кожна втрата на фронті б'є по духу хвилі сильніше.
+            this.lost += commands.active('charge') && !unit.flank ? CHARGE_MORALE : 1;
         }
 
         if (this.lost >= this.size * Math.max(0.1, this.kind.breakShare - this.breakBonus)) {

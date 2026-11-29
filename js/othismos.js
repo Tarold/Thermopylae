@@ -6,13 +6,17 @@
 const othismos = {
     // Поточна швидкість зсуву фронту на кожній лінії (+ — Греки тиснуть праворуч), для пилу й налагодження.
     push: LANE_OFFSETS.map(() => 0),
+    // Чи фронти на лінії зараз у зіткненні.
+    contact: LANE_OFFSETS.map(() => false),
 
     reset() {
         this.push.fill(0);
+        this.contact.fill(false);
     },
 
     update(deltaTime) {
         for (let lane = 0; lane < LANE_OFFSETS.length; lane++) {
+            this.contact[lane] = false;
             this.push[lane] = this.updateLane(lane, deltaTime);
         }
     },
@@ -46,6 +50,8 @@ const othismos = {
         if (persianFront - greekFront > PUSH_CONTACT) {
             return 0;
         }
+
+        this.contact[lane] = true;
 
         const greekMass = greeks.filter(unit => unit.x >= greekFront - PUSH_DEPTH);
         const persianMass = persians.filter(unit => unit.x >= persianFront && unit.x <= persianFront + PUSH_DEPTH);

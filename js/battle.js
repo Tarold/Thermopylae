@@ -55,8 +55,48 @@ const battle = {
     throwKills: 0,
     officersSlain: 0,
     leonidasMinShare: 1,
-    // Фокейська стіна: міцність зараз і найбільша.
+    // Фокейська стіна: міцність зараз і найбільша; лінія, де вона проломиться.
     wall: { hp: WALL_HP, max: WALL_HP },
+    breachLane: 1,
+    // Бій на два фронти зараз; часи загибелі воїнів тилового загону (для його втечі).
+    twoFronts: false,
+    rearLosses: [],
+
+    // Чи стіна перекриває лінію: ціла — всі лінії, проломлена — всі, крім лінії пролому; без стіни — жодної.
+    wallBlocks(lane) {
+        return this.wall.max > 0 && (this.wall.hp > 0 || lane !== this.breachLane);
+    },
+
+    // Загинув воїн тилового загону: якщо за REAR_SHOCK_WINDOW загинуло REAR_SHOCK_KILLS — загін тікає в гори.
+    noteRearLoss() {
+        this.rearLosses.push(this.elapsed);
+        this.rearLosses = this.rearLosses.filter(time => time > this.elapsed - REAR_SHOCK_WINDOW);
+
+        if (this.rearLosses.length >= REAR_SHOCK_KILLS && !this.waves.rearBroken) {
+            this.waves.rearBroken = true;
+            this.rearLosses = [];
+
+            for (const unit of this.groundUnits) {
+                if (unit.active && unit.flank) {
+                    unit.routing = true;
+                }
+            }
+
+            spawnBanner(this.wallX + 140, world.height * 0.3, 'THE IMMORTALS FLEE TO THE MOUNTAINS!',
+                TEAM_COLORS[GREEKS], WAVE_BANNER_LIFE);
+        }
+    },
+
+    // Хтось із фаланги стоїть на стіні зсередини (тоді ілоти теж б'ють по тих, хто її ламає).
+    wallManned: false,
+
+    // Безсмертні біля стіни чи в тилу і водночас фронт у зіткненні.
+    updateTwoFronts() {
+        this.wallManned = this.groundUnits.some(unit => unit.active && unit.follower && unit.atWall);
+        const rear = this.groundUnits.some(unit => unit.active && unit.flank && !unit.routing);
+
+        this.twoFronts = rear && this.othismos.contact.some(Boolean);
+    },
 
     // Де стоїть стіна (центр, як її малює Art.drawWall).
     get wallX() {
@@ -95,7 +135,7 @@ const battle = {
 
         if (this.wall.hp === 0) {
             progress.note('breach');
-            spawnDust(this.wallX, world.groundLevel() - 20, 20);
+            spawnDust(this.wallX, world.laneLevel(this.breachLane) - 8, 20);
             spawnBanner(this.wallX + 120, world.height * 0.3, 'THE WALL IS BREACHED!', TEAM_COLORS[PERSIANS],
                 WAVE_BANNER_LIFE);
         }
@@ -154,6 +194,7 @@ const battle = {
         }
 
         this.othismos.update(deltaTime);
+        this.updateTwoFronts();
 
         for (const projectile of this.projectiles) {
             if (projectile.active) {
@@ -355,6 +396,9 @@ const battle = {
         this.bodies = [];
         this.wall.max = progress.wallMax;
         this.wall.hp = this.wall.max;
+        this.breachLane = Math.floor(random.campaign() * LANE_OFFSETS.length);
+        this.twoFronts = false;
+        this.rearLosses = [];
         this.fallenHeroes = [];
         this.throwKills = 0;
         this.officersSlain = 0;

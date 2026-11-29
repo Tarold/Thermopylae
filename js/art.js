@@ -127,26 +127,47 @@ const Art = {
     },
 
     // Фокейська стіна позаду грецького табору: ряди цегли '[__]' зі зубцями.
-    // Висота стіни відповідає її міцності; пробита — лише купа каміння.
+    // Висота стіни відповідає її міцності (після пролому лишаються два ряди). На лінії майбутнього пролому
+    // з WALL_CRACK_SHARE міцності видно тріщину, після пролому там — діра й каміння. Без стіни — лише руїни.
     drawWall() {
         const x = battle.wallX;
         const bottom = world.groundLevel() + 6;
-        const rows = battle.wall.max > 0 ? Math.ceil(6 * battle.wall.hp / battle.wall.max) : 0;
+        const wall = battle.wall;
 
         context.font = SPRITE_FONT;
         context.textAlign = 'center';
         context.fillStyle = '#7a6650';
 
-        if (rows === 0) {
+        if (wall.max === 0) {
             context.fillText('.:_:.', x, bottom);
             return;
         }
+
+        const rows = wall.hp > 0 ? Math.max(2, Math.ceil(6 * wall.hp / wall.max)) : 2;
 
         for (let row = 0; row < rows; row++) {
             context.fillText(row % 2 ? '[_][_]' : '_][_][', x, bottom - row * 11);
         }
 
         context.fillText(rows === 6 ? 'П П П' : 'П . П', x, bottom - rows * 11);
+
+        const laneY = world.laneLevel(battle.breachLane);
+
+        if (wall.hp === 0) {
+            context.fillStyle = '#16120e';
+            context.fillRect(x - 26, laneY - 14, 52, 16);
+            context.fillStyle = '#7a6650';
+            context.fillText('.:_ _:.', x, laneY + 2);
+        } else if (wall.hp < wall.max * WALL_CRACK_SHARE) {
+            context.strokeStyle = '#3a2c20';
+            context.lineWidth = 1.5;
+            context.beginPath();
+            context.moveTo(x - 6, laneY - 16);
+            context.lineTo(x + 2, laneY - 8);
+            context.lineTo(x - 3, laneY - 2);
+            context.lineTo(x + 5, laneY + 4);
+            context.stroke();
+        }
     },
 
     // Тіла загиблих на лінії: лежачі фігури кольору своєї команди, напівпрозорі.
@@ -958,6 +979,22 @@ const Art = {
         context.textAlign = 'center';
         context.fillStyle = '#d8d0c0';
         context.fillText(status, world.width / 2, 10);
+
+        // Попередження: бій на два фронти, і скільки лишилось стіні.
+        const warnings = [];
+
+        if (battle.wall.max > 0 && battle.wall.hp < battle.wall.max) {
+            warnings.push(battle.wall.hp > 0 ? `WALL ${Math.ceil(battle.wall.hp / battle.wall.max * 100)}%` : 'WALL BREACHED');
+        }
+
+        if (battle.twoFronts) {
+            warnings.push('TWO FRONTS — THE MEN TIRE');
+        }
+
+        if (warnings.length > 0) {
+            context.fillStyle = BLOOD_COLOR;
+            context.fillText(warnings.join('  ·  '), world.width / 2, 28);
+        }
 
         context.textAlign = 'right';
         context.fillStyle = TEAM_COLORS[PERSIANS];

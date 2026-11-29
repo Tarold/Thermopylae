@@ -248,6 +248,25 @@ const WALL_DAMAGE_FACTOR = 0.3;
 const WALL_FRONT = 24;
 const WALL_NIGHT_REPAIR = 0.5;
 const WALL_PERK_BONUS = 0.5;
+// Бій біля стіни. Поки стіна стоїть, Греки не заходять за неї ближче WALL_INNER від центру стіни, а Безсмертні ззовні
+// б'ють тільки стіну. Греки біля стіни (не далі WALL_INNER + WALL_DEFENDER_ZONE) дістають їх списом через парапет
+// на WALL_STRIKE_REACH, а ілоти насамперед кидають каміння в тих, хто ламає стіну.
+// Стіна падає проломом на одній лінії (breachLane, тріщину видно від WALL_CRACK_SHARE міцності): далі лише через пролом.
+const WALL_INNER = 30;
+const WALL_DEFENDER_ZONE = 15;
+const WALL_STRIKE_REACH = 70;
+const WALL_CRACK_SHARE = 0.4;
+// Тиловий загін ламається, якщо за REAR_SHOCK_WINDOW с загинуло REAR_SHOCK_KILLS його воїнів: решта тікає в гори,
+// і до кінця хвилі з тилу більше ніхто не приходить.
+const REAR_SHOCK_KILLS = 10;
+const REAR_SHOCK_WINDOW = 10;
+// Наказ «Уперед»: кожен убитий на фронті рахується хвилі як CHARGE_MORALE втрат (хвиля тікає раніше).
+const CHARGE_MORALE = 2;
+// Бій на два фронти (Безсмертні біля стіни чи в тилу, і фронт у зіткненні): Греки втомлюються в TWO_FRONT_DRAIN рази швидше.
+const TWO_FRONT_DRAIN = 1.5;
+// Греки самі не кидають фронт заради тилу: на Безсмертних позаду реагують, лише коли ті ближче REAR_REACT_DISTANCE.
+// Вивести фалангу до стіни — рішення гравця (Q «To the wall!»).
+const REAR_REACT_DISTANCE = 60;
 // Погода на день (оголошується на світанку): rain — стріли × arrows, fog — усі стріли й каміння × ranged,
 // heat — витривалість тане × stamina. weight — шанс вибору.
 const WEATHER = {

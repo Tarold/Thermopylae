@@ -67,13 +67,19 @@ const commands = {
             this.timer[id === 'wall' ? 'charge' : 'wall'] = 0;
         }
 
-        const shout = { feign: 'FALL BACK!', wall: 'LOCK SHIELDS!', charge: 'FORWARD, SPARTANS!' }[id];
+        const shout = { feign: this.toWall ? 'TO THE WALL!' : 'FALL BACK!', wall: 'LOCK SHIELDS!',
+            charge: 'FORWARD, SPARTANS!' }[id];
 
         spawnBanner(leonidas.x, leonidas.y - 50, shout, LEGEND_COLOR, WAVE_BANNER_LIFE * 0.7);
     },
 
+    // Відступ іде до стіни, якщо тил атакують (діє весь відступ і контрудар).
+    toWall: false,
+
     // Удаваний відступ: перси біля фронту ламають стрій на весь відступ і контрудар.
+    // Якщо Безсмертні вже біля стіни чи в тилу — Греки біжать аж до стіни («TO THE WALL!»).
     startFeign() {
+        this.toWall = battle.groundUnits.some(unit => unit.active && unit.flank && !unit.routing);
         this.timer.feign = FEIGN_FLEE_TIME + FEIGN_COUNTER_TIME;
         this.timer.wall = 0;
         this.timer.charge = 0;
