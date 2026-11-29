@@ -10,6 +10,39 @@ const campaign = {
     clock: 0,
     // Плавне затемнення неба вночі (0..NIGHT_DARKNESS).
     darkness: 0,
+    // Погода поточного дня (ключ WEATHER).
+    weather: 'clear',
+
+    // Множники погоди: стріли (дощ і туман), каміння (туман), витрата витривалості (спека).
+    get arrowFactor() {
+        const weather = WEATHER[this.weather];
+
+        return (weather.arrows ?? 1) * (weather.ranged ?? 1);
+    },
+
+    get stoneFactor() {
+        return WEATHER[this.weather].ranged ?? 1;
+    },
+
+    get staminaFactor() {
+        return WEATHER[this.weather].stamina ?? 1;
+    },
+
+    rollWeather() {
+        const entries = Object.entries(WEATHER);
+        let choice = random.campaign() * entries.reduce((sum, [, weather]) => sum + weather.weight, 0);
+
+        for (const [id, weather] of entries) {
+            choice -= weather.weight;
+
+            if (choice < 0) {
+                this.weather = id;
+                return;
+            }
+        }
+
+        this.weather = 'clear';
+    },
 
     get lastDay() {
         return this.day === CAMPAIGN_DAYS;
@@ -32,6 +65,7 @@ const campaign = {
         this.night = false;
         this.clock = 0;
         this.darkness = 0;
+        this.rollWeather();
     },
 
     update(deltaTime) {
@@ -56,6 +90,7 @@ const campaign = {
         this.night = true;
         this.clock = 0;
         persianWaves.nightfall();
+        progress.closeDay();
         progress.offerChoice();
 
         const text = this.betrayalNight
@@ -82,10 +117,15 @@ const campaign = {
         }
 
         persianWaves.dawn();
+        this.rollWeather();
 
-        const text = this.lastDay
+        // Мертвих поховали вночі, стіну підлатали.
+        battle.bodies = [];
+        battle.wall.hp = Math.min(battle.wall.max, battle.wall.hp + battle.wall.max * WALL_NIGHT_REPAIR);
+
+        const text = (this.lastDay
             ? `DAY ${this.day}: THE IMMORTALS ARE BEHIND US`
-            : `DAY ${this.day}: XERXES SENDS FRESH TROOPS`;
+            : `DAY ${this.day}: XERXES SENDS FRESH TROOPS`) + ` — ${WEATHER[this.weather].name}`;
 
         spawnBanner(world.width / 2, world.height * 0.3, text,
             this.lastDay ? TEAM_COLORS[PERSIANS] : TEAM_COLORS[GREEKS], WAVE_BANNER_LIFE);

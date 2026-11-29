@@ -32,6 +32,7 @@ const Art = {
         this.drawSea(time);
         this.drawWall();
         this.drawCamp(time);
+        this.drawXerxes(time);
     },
 
     // Сонце, яке закривають стріли (його ховає затемнення drawDusk).
@@ -126,20 +127,80 @@ const Art = {
     },
 
     // Фокейська стіна позаду грецького табору: ряди цегли '[__]' зі зубцями.
+    // Висота стіни відповідає її міцності; пробита — лише купа каміння.
     drawWall() {
-        const x = world.basePosition(GREEKS) - 58;
+        const x = battle.wallX;
         const bottom = world.groundLevel() + 6;
-        const rows = 6;
+        const rows = battle.wall.max > 0 ? Math.ceil(6 * battle.wall.hp / battle.wall.max) : 0;
 
         context.font = SPRITE_FONT;
         context.textAlign = 'center';
         context.fillStyle = '#7a6650';
 
+        if (rows === 0) {
+            context.fillText('.:_:.', x, bottom);
+            return;
+        }
+
         for (let row = 0; row < rows; row++) {
             context.fillText(row % 2 ? '[_][_]' : '_][_][', x, bottom - row * 11);
         }
 
-        context.fillText('П П П', x, bottom - rows * 11);
+        context.fillText(rows === 6 ? 'П П П' : 'П . П', x, bottom - rows * 11);
+    },
+
+    // Тіла загиблих на лінії: лежачі фігури кольору своєї команди, напівпрозорі.
+    drawBodies(bodies, lane) {
+        const y = world.laneLevel(lane) + 3;
+
+        context.save();
+        context.font = SPRITE_FONT;
+        context.textAlign = 'center';
+        context.globalAlpha = 0.3;
+
+        for (const body of bodies) {
+            if (body.lane === lane) {
+                context.fillStyle = TEAM_COLORS[body.team];
+                context.fillText('—o', body.x, y);
+            }
+        }
+
+        context.restore();
+    },
+
+    // Погода: дощ — косі риски, туман — сіра пелена, спека — тепле марево.
+    drawWeather(weather, time) {
+        context.save();
+
+        if (weather === 'rain') {
+            context.strokeStyle = '#7a8ca0';
+            context.globalAlpha = 0.35;
+            context.lineWidth = 1;
+            context.beginPath();
+
+            for (let index = 0; index < 90; index++) {
+                const x = (index * 97 + time * 220) % (world.width + 40) - 20;
+                const y = (index * 53 + time * 420) % world.height;
+
+                context.moveTo(x, y);
+                context.lineTo(x - 4, y + 10);
+            }
+
+            context.stroke();
+        } else if (weather === 'fog') {
+            const fog = context.createLinearGradient(0, world.height * 0.3, 0, world.height);
+
+            fog.addColorStop(0, 'rgba(150, 160, 170, 0)');
+            fog.addColorStop(1, 'rgba(150, 160, 170, 0.28)');
+            context.fillStyle = fog;
+            context.fillRect(0, 0, world.width, world.height);
+        } else if (weather === 'heat') {
+            context.globalAlpha = 0.07 + Math.sin(time * 2) * 0.02;
+            context.fillStyle = '#ff9a3a';
+            context.fillRect(0, 0, world.width, world.height);
+        }
+
+        context.restore();
     },
 
     // Перський табір: намети й пурпурові прапори, що майорять.
@@ -209,6 +270,16 @@ const Art = {
             // Ветеран (пережив день): світла риска над шоломом.
             context.fillStyle = VETERAN_COLOR;
             context.fillRect(-3, -25, 6, 1.5);
+        }
+
+        // Ім'я героя загону дрібно над головою.
+        if (unit.squadName) {
+            context.save();
+            context.shadowBlur = 0;
+            context.font = 'bold 8px monospace';
+            context.fillStyle = VETERAN_COLOR;
+            context.fillText(unit.squadName, 0, unit.legendary ? -38 : -29);
+            context.restore();
         }
 
         if (unit.routing) {
@@ -293,6 +364,11 @@ const Art = {
     // Воїн ближнього бою: спис під кутом удару (з випадом) і щит перед тулубом.
     // Під «хмарою стріл» щит над головою, а спис стоїть вертикально.
     drawWarrior(unit, direction) {
+        if (unit.officer) {
+            this.drawOfficer(unit, direction);
+            return;
+        }
+
         const shoulderX = direction * SPEAR_SHOULDER_X;
         let angle = unit.aimAngle;
 
@@ -307,6 +383,11 @@ const Art = {
         const progress = 1 - unit.strikeTimer / STRIKE_TIME;
         const lunge = unit.strikeTimer > 0 ? Math.sin(progress * Math.PI) * STRIKE_LUNGE : 0;
 
+        if (unit.axeman) {
+            this.drawAxe(shoulderX, SPEAR_SHOULDER_Y, angle, lunge);
+            return;
+        }
+
         // Під час кидка дротика в руці не видно списа: його щойно метнули.
         if (unit.throwTimer === 0) {
             this.drawSpear(shoulderX, SPEAR_SHOULDER_Y, angle, lunge);
@@ -317,6 +398,69 @@ const Art = {
         } else {
             this.drawWickerShield(unit, direction);
         }
+    },
+
+    // Сакська сокира: коротке руків'я й широке лезо; щита немає.
+    drawAxe(x, y, angle, lunge) {
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        const tip = 13 + lunge;
+
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.moveTo(x - cos * 3, y - sin * 3);
+        context.lineTo(x + cos * tip, y + sin * tip);
+        context.stroke();
+
+        context.beginPath();
+        context.moveTo(x + cos * tip - sin * 5, y + sin * tip + cos * 5);
+        context.lineTo(x + cos * (tip + 3) - sin * 1, y + sin * (tip + 3) + cos * 1);
+        context.lineTo(x + cos * tip + sin * 4, y + sin * tip - cos * 4);
+        context.closePath();
+        context.fill();
+    },
+
+    // Офіцер: високий світлий плюмаж і батіг, що хльоскає, коли він підганяє своїх.
+    drawOfficer(unit, direction) {
+        context.save();
+        context.strokeStyle = WHIP_COLOR;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(0, -17);
+        context.quadraticCurveTo(-direction * 4, -28, -direction * 2, -32);
+        context.stroke();
+        context.restore();
+
+        const cracking = unit.throwTimer > 0;
+        const handX = direction * 4;
+        const endX = handX + direction * (cracking ? 18 : 6);
+        const endY = cracking ? -20 : 4;
+
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(handX, -6);
+        context.quadraticCurveTo(handX + direction * 10, cracking ? -26 : -2, endX, endY);
+        context.stroke();
+    },
+
+    // Ксеркс на троні над табором; коли він «зіскакує з трону», фігура підстрибує.
+    drawXerxes(time) {
+        const x = world.width - 95;
+        const base = this.cliffBase() - 34;
+        const jump = persianWaves.jumpTimer > 0 ? Math.abs(Math.sin(persianWaves.jumpTimer * 9)) * 10 : 0;
+
+        context.save();
+        context.font = SPRITE_FONT;
+        context.textAlign = 'center';
+        context.fillStyle = '#6a5a80';
+        context.fillText('|‾‾|', x, base + 12);
+        context.fillText('|__|', x, base + 22);
+        context.fillStyle = TEAM_COLORS[PERSIANS];
+        context.fillText('o', x, base - jump);
+        context.fillText(jump > 0 ? '\\o/' : '/|\\', x, base + 9 - jump);
+        context.fillStyle = LEGEND_COLOR;
+        context.fillText('^', x, base - 9 - jump);
+        context.restore();
     },
 
     // Спис: древко від плеча назад і вперед, наконечник товщий.
@@ -490,6 +634,25 @@ const Art = {
             this.drawCommands(leonidas);
         }
 
+        // Ціль кидка списа — золоті дужки навколо ворога під курсором.
+        if (player.enabled && player.target) {
+            const target = player.target;
+            const y = target.y - UNIT_HIT_CENTER_Y;
+
+            context.strokeStyle = LEGEND_COLOR;
+            context.lineWidth = 1.5;
+            context.beginPath();
+            context.moveTo(target.x - 8, y - 12);
+            context.lineTo(target.x - 11, y - 12);
+            context.lineTo(target.x - 11, y + 12);
+            context.lineTo(target.x - 8, y + 12);
+            context.moveTo(target.x + 8, y - 12);
+            context.lineTo(target.x + 11, y - 12);
+            context.lineTo(target.x + 11, y + 12);
+            context.lineTo(target.x + 8, y + 12);
+            context.stroke();
+        }
+
         if (player.enabled && leonidas) {
             const spear = leonidas.javelinReload > 0 ? leonidas.javelinReload.toFixed(1) + 's' : 'READY';
             const status = `♛ LEONIDAS LV ${battle.leonidasLevel + 1}  HP ${Math.ceil(leonidas.health)}/${leonidas.maxHealth}` +
@@ -512,6 +675,24 @@ const Art = {
             context.fillText(player.message, world.width / 2, world.height * 0.18);
         }
 
+        context.restore();
+    },
+
+    // Підказка новачкові внизу по центру, над панеллю Леоніда.
+    drawHint(text) {
+        context.save();
+        context.font = 'bold 13px monospace';
+        context.textAlign = 'center';
+        context.textBaseline = 'alphabetic';
+        context.fillStyle = '#05030a';
+        context.globalAlpha = 0.7;
+
+        const width = context.measureText(text).width + 24;
+
+        context.fillRect(world.width / 2 - width / 2, world.height - 70, width, 22);
+        context.globalAlpha = 1;
+        context.fillStyle = LEGEND_COLOR;
+        context.fillText(text, world.width / 2, world.height - 54);
         context.restore();
     },
 
@@ -764,7 +945,8 @@ const Art = {
         if (days.night) {
             status = `NIGHT ${days.day}  ·  DAWN IN ${Math.ceil(days.timeLeft)}`;
         } else {
-            status = `DAY ${days.day}  ·  ` + (days.lastDay ? 'HOLD ' : 'DUSK IN ') + this.formatTime(days.timeLeft);
+            status = `DAY ${days.day} ${WEATHER[days.weather].name}  ·  ` +
+                (days.lastDay ? 'HOLD ' : 'DUSK IN ') + this.formatTime(days.timeLeft);
 
             if (waves.number > 0 && waves.pause > 0 && Number.isFinite(waves.pause)) {
                 status += `  ·  WAVE ${waves.number + 1} IN ${Math.ceil(waves.pause)}`;
@@ -779,75 +961,90 @@ const Art = {
 
         context.textAlign = 'right';
         context.fillStyle = TEAM_COLORS[PERSIANS];
-        context.fillText(`SLAIN ${battle.persiansSlain}  ·  TRIAL ${progress.battleTrial + 1}`, world.width - 12, 10);
+        const mode = progress.battleDaily ? 'DAILY' : `TRIAL ${progress.battleTrial + 1}`;
+        const modifiers = progress.battleModifiers.size > 0 ? ` +${progress.battleModifiers.size} MOD` : '';
+
+        context.fillText(`SLAIN ${battle.persiansSlain}  ·  ${mode}${modifiers}`, world.width - 12, 10);
 
         context.restore();
     },
 
-    // Кінець бою: поразка (епітафія Симоніда) або перемога (Ксеркс відступає), з підсумком.
+    // Кінець бою: заголовок, підсумок, цитата, хроніка по днях, рейтинг і слава, рекорди й досягнення.
     drawResult() {
         const centerX = world.width / 2;
-        const centerY = world.height * 0.32;
+        const top = Math.max(50, world.height * 0.32 - 60);
         const won = battle.victory;
+        const result = progress.result;
+        let y = top + 34;
 
         context.save();
-        context.globalAlpha = 0.75;
+        context.globalAlpha = 0.8;
         context.fillStyle = '#05030a';
-        context.fillRect(0, centerY - 60, world.width, 240);
+        context.fillRect(0, top, world.width, 300);
         context.globalAlpha = 1;
         context.textAlign = 'center';
+        context.textBaseline = 'alphabetic';
 
-        context.font = 'bold 30px monospace';
-        context.fillStyle = won ? LEGEND_COLOR : TEAM_COLORS[GREEKS];
         const title = won ? 'THE HOT GATES HOLD' : battle.leonidasFallen ? 'LEONIDAS HAS FALLEN' : 'THE HOT GATES HAVE FALLEN';
+        const daily = progress.battleDaily ? 'DAILY TRIAL  ·  ' : '';
 
-        context.fillText(title, centerX, centerY);
+        context.font = 'bold 28px monospace';
+        context.fillStyle = won ? LEGEND_COLOR : TEAM_COLORS[GREEKS];
+        context.fillText(title, centerX, y);
 
-        const outcome = won
-            ? `Held all ${CAMPAIGN_DAYS} days`
-            : `Fell on day ${battle.campaign.day} of ${CAMPAIGN_DAYS}`;
-        const leonidas = battle.leonidasFallen || player.leonidas ? `  ·  Leonidas: ${battle.leonidasKills} kills` : '';
+        const outcome = won ? `Held all ${CAMPAIGN_DAYS} days` : `Fell on day ${battle.campaign.day} of ${CAMPAIGN_DAYS}`;
+        const leonidas = `  ·  Leonidas: ${battle.leonidasKills} kills`;
 
-        context.font = 'bold 16px monospace';
+        context.font = 'bold 14px monospace';
         context.fillStyle = '#d8d0c0';
-        context.fillText(`${outcome}  ·  held ${this.formatTime(battle.elapsed)}  ·  waves: ${battle.waves.number}`,
-            centerX, centerY + 34);
+        context.fillText(`${daily}${outcome}  ·  held ${this.formatTime(battle.elapsed)}  ·  waves: ${battle.waves.number}`,
+            centerX, y += 28);
         context.fillText(`Persians slain: ${battle.persiansSlain} (${battle.persiansDrowned} drowned)${leonidas}`,
-            centerX, centerY + 54);
+            centerX, y += 18);
 
-        context.font = 'italic 14px monospace';
+        context.font = 'italic 12px monospace';
         context.fillStyle = '#a89c88';
 
         if (won) {
-            context.fillText('Xerxes turns his host back from the pass.', centerX, centerY + 84);
-            context.fillText('"Come and take them."  — Leonidas (Plutarch)', centerX, centerY + 102);
+            context.fillText('Xerxes turns his host back from the pass.  "Come and take them."  — Leonidas (Plutarch)',
+                centerX, y += 24);
         } else {
-            context.fillText('"Go tell the Spartans, stranger passing by,', centerX, centerY + 84);
-            context.fillText('that here, obedient to their laws, we lie."  — Simonides', centerX, centerY + 102);
+            context.fillText('"Go tell the Spartans, stranger passing by, that here, obedient to their laws, we lie."',
+                centerX, y += 24);
+            context.fillText('— Simonides', centerX, y += 14);
         }
 
-        // Підсумок прогресу: рейтинг, слава, рекорди, нове випробування.
-        const result = progress.result;
-
         if (result) {
-            const extra = [...result.records.map(record => 'NEW RECORD: ' + record)];
+            context.font = '11px monospace';
+            context.fillStyle = '#c8bca8';
+
+            for (const line of result.chronicle) {
+                context.fillText(line, centerX, y += 16);
+            }
+
+            const extra = result.records.map(record => 'NEW RECORD: ' + record)
+                .concat(result.achievements.map(name => '★ ' + name));
 
             if (result.unlocked) {
                 extra.push(`TRIAL ${progress.unlockedTrial + 1} UNLOCKED`);
             }
 
-            context.font = 'bold 16px monospace';
+            if (battle.fallenHeroes.length > 0) {
+                extra.push('FALLEN: ' + battle.fallenHeroes.join(', '));
+            }
+
+            context.font = 'bold 15px monospace';
             context.fillStyle = LEGEND_COLOR;
             context.fillText(`RATING ${result.rating}  ·  +${result.glory} GLORY (total ${progress.glory})`,
-                centerX, centerY + 134);
-            context.font = 'bold 12px monospace';
-            context.fillText(extra.join('  ·  '), centerX, centerY + 154);
+                centerX, y += 26);
+            context.font = 'bold 11px monospace';
+            this.wrapText(extra.join('  ·  '), centerX, y += 18, world.width - 40, 14);
         }
 
         context.font = 'bold 13px monospace';
         context.fillStyle = TEAM_COLORS[GREEKS];
         context.fillText(`R — fight again (${Math.ceil(battle.fallenTimer)})  ·  4 — AGOGE (upgrades)`,
-            centerX, centerY + 174);
+            centerX, top + 288);
         context.restore();
     },
 

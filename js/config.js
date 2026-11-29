@@ -144,6 +144,11 @@ const LEONIDAS_REGEN_RADIUS = 45;
 const LEONIDAS_REGEN_ALLIES = 2;
 const LEONIDAS_REGEN_DELAY = 3;
 const LANE_SWITCH_TIME = 0.25;
+// Підсвічування цілі кидка: ворог на лінії Леоніда не далі за стільки від курсора.
+const THROW_PICK_RADIUS = 14;
+// Підказки новачкові: перші стільки боїв, кожна — стільки секунд.
+const HINT_BATTLES = 3;
+const HINT_TIME = 5;
 const PLAYER_MESSAGE_TIME = 2.5;
 
 // Витривалість (0..1) воїнів ближнього бою. У бою (STAMINA_COMBAT_TIME с після удару чи пораненя) вона тане
@@ -201,6 +206,57 @@ const SHIELD_WALL_PUSH = 1.6;
 const CHARGE_DISTANCE = 90;
 const CHARGE_PUSH = 1.5;
 
+// --- Особливі Перси ------------------------------------------------------------
+// Офіцер із батогом: OFFICERS_PER_WAVE на хвилю (не з тилу), стоїть позаду своїх (не ближче OFFICER_STANDOFF
+// до Греків) і підганяє хвилю. Якщо його вбити, хвиля тікає раніше: її поріг втрат меншає на OFFICER_BREAK.
+const OFFICER_STATS = {
+    name: 'OFFICER', health: 5, speed: 27, range: MELEE_REACH, reload: 1.2, damage: 1.5, block: 0.3, killValue: 2,
+    legend: { title: 'OFFICER', kills: Infinity, health: 5 }
+};
+const OFFICERS_PER_WAVE = 2;
+const OFFICER_STANDOFF = 110;
+const OFFICER_BREAK = 0.2;
+const OFFICER_WHIP_TIME = [1.5, 3];
+// Сакський сокирник (з хвилі AXEMAN_FROM_WAVE, частка AXEMAN_SHARE хвилі): без щита, але кожен удар
+// розбиває щит цілі на SHIELD_BREAK_TIME с (блок × SHIELD_BREAK_FACTOR).
+const AXEMAN_STATS = {
+    name: 'SAKA AXEMAN', health: 4, speed: 26, range: MELEE_REACH, reload: 1.2, damage: 2.6, block: 0, killValue: 1,
+    legend: { title: 'SAKA CHIEFTAIN', kills: 3, health: 7, cleave: 2, damage: 3 }
+};
+const AXEMAN_FROM_WAVE = 3;
+const AXEMAN_SHARE = 0.08;
+const SHIELD_BREAK_TIME = 8;
+const SHIELD_BREAK_FACTOR = 0.4;
+// Ксеркс на троні: кожні XERXES_LEAP_EVERY загиблих Персів він «тричі зіскакує з трону» (Геродот, VII.212),
+// не більше XERXES_LEAPS разів за бій; наступна хвиля — у XERXES_SURGE рази більша.
+const XERXES_LEAP_EVERY = 120;
+const XERXES_LEAPS = 3;
+const XERXES_SURGE = 1.4;
+
+// --- Поле бою -----------------------------------------------------------------
+// Тіла: кожен загиблий лишається на землі (не більше BODY_MAX, до світанку — тоді їх ховають). Хто йде через тіла
+// на своїй лінії (у межах BODY_RADIUS), сповільнюється на BODY_SLOW за кожне, але не нижче BODY_SLOW_MIN.
+const BODY_MAX = 160;
+const BODY_RADIUS = 8;
+const BODY_SLOW = 0.15;
+const BODY_SLOW_MIN = 0.5;
+// Фокейська стіна: Безсмертні з тилу мусять спершу її пробити (WALL_HP; кожен удар — шкода × WALL_DAMAGE_FACTOR).
+// Б'ють ті, хто стоїть ближче WALL_FRONT до стіни. Щоночі стіну лагодять на WALL_NIGHT_REPAIR її міцності;
+// картка «Repair the Wall» — повністю і ще +WALL_PERK_BONUS до міцності.
+const WALL_HP = 600;
+const WALL_DAMAGE_FACTOR = 0.3;
+const WALL_FRONT = 24;
+const WALL_NIGHT_REPAIR = 0.5;
+const WALL_PERK_BONUS = 0.5;
+// Погода на день (оголошується на світанку): rain — стріли × arrows, fog — усі стріли й каміння × ranged,
+// heat — витривалість тане × stamina. weight — шанс вибору.
+const WEATHER = {
+    clear: { name: 'CLEAR SKY', weight: 4 },
+    rain: { name: 'RAIN', weight: 2, arrows: 0.5 },
+    fog: { name: 'SEA FOG', weight: 2, ranged: 0.7 },
+    heat: { name: 'SCORCHING HEAT', weight: 2, stamina: 1.4 }
+};
+
 // --- Прогрес -----------------------------------------------------------------
 // Без гравця Перси сильніші й перемагають; усе, що дає шанс вистояти, — рішення гравця: накази, Леонід,
 // нічні картки (вибір PERK_CHOICE_TIME с, ШІ не обирає), агоге між боями (купується за славу) і рівень випробування.
@@ -216,7 +272,7 @@ const AGOGE = {
 };
 // Нічні картки: діють до кінця бою.
 const NIGHT_PERKS = {
-    wall: { name: 'REPAIR THE WALL', text: 'Greeks shove 25% harder' },
+    wall: { name: 'REPAIR THE WALL', text: 'the Wall fully repaired and 50% stronger; Greeks shove 25% harder' },
     slings: { name: 'STONES FOR HELOTS', text: '+4 helot slingers, +30% stone damage' },
     wounded: { name: 'TEND THE WOUNDED', text: '+30 men back to the reserve' },
     scouts: { name: 'SCOUTS ON THE PATH', text: 'fewer Immortals from the rear on day 3' },
@@ -259,6 +315,37 @@ const RATING_S_KILLS = 60;
 // Перси вчаться: кожен наступний удаваний відступ у бою ламає стрій лише з шансом FEIGN_LEARN^(разів до того);
 // на стіну щитів вони відповідають «хмарою стріл» не пізніше ніж за WALL_STORM_DELAY с.
 const FEIGN_LEARN = 0.7;
+// Загін ветеранів між боями: Грек, що вбив SQUAD_MIN_KILLS ворогів, отримує ім'я. Після бою живі з іменами (до SQUAD_MAX)
+// стають загоном і виходять у наступний бій ветеранами з набраними вбивствами; хто загинув — лишається в пам'яті.
+const SQUAD_MIN_KILLS = 5;
+const SQUAD_MAX = 5;
+const SPARTAN_NAMES = ['DIENEKES', 'ALPHEUS', 'MARON', 'EURYTUS', 'ARISTODEMUS', 'PANTITES', 'DITHYRAMBUS',
+    'MEGISTIAS', 'DEMOPHILUS', 'AGIS', 'BRASIDAS', 'LYKON', 'ORSIPPOS', 'POLYDORUS', 'KLEOMENES', 'TELEKLOS',
+    'ANAXANDROS', 'EUKLEIDAS', 'THEOPOMPOS', 'ARCHIDAMOS'];
+// Модифікатори випробувань (вмикаються в агоге): кожен робить бій важчим і додає слави.
+const MODIFIERS = {
+    nohelots: { name: 'NO HELOTS', text: 'no helot slingers', glory: 0.25 },
+    nowall: { name: 'NO WALL', text: 'the Phocian Wall lies in ruins', glory: 0.25 },
+    nocouncil: { name: 'NO COUNCIL', text: 'no cards at night', glory: 0.25 },
+    slow: { name: 'SLOW ORDERS', text: 'order cooldowns doubled', glory: 0.25 }
+};
+// Досягнення: за кожне нове — ACHIEVEMENT_GLORY слави.
+const ACHIEVEMENTS = {
+    first: { name: 'HOLD THE GATES', text: 'win a battle' },
+    unbroken: { name: 'UNBROKEN', text: 'win with Leonidas never below half health' },
+    spear: { name: 'SPEAR OF THE KING', text: 'Leonidas kills 15 with thrown spears in a battle' },
+    officers: { name: 'CUT OFF THE HEAD', text: 'kill 8 officers in a battle' },
+    nofeign: { name: 'NO STEP BACK', text: 'win without a feigned retreat' },
+    hundred: { name: 'THE HUNDRED', text: 'Leonidas kills 100 in a battle' },
+    wall: { name: 'THE WALL STANDS', text: 'win with the Wall unbroken' },
+    trial3: { name: 'TRIAL BY FIRE', text: 'unlock trial 3' },
+    squad: { name: 'BAND OF BROTHERS', text: 'have a squad of 5 named veterans' },
+    daily: { name: 'DAY OF GLORY', text: 'win a daily trial' }
+};
+const ACHIEVEMENT_GLORY = 50;
+const ACHIEVEMENT_SPEAR_KILLS = 15;
+const ACHIEVEMENT_OFFICERS = 8;
+const ACHIEVEMENT_HUNDRED = 100;
 const WALL_STORM_DELAY = 6;
 
 // Греки йдуть до найвужчого місця проходу (частка ширини поля) і тримають там стрій.
@@ -460,6 +547,33 @@ const RESTART_DELAY = 12;
 function clamp(value, minimum, maximum) {
     return Math.max(minimum, Math.min(maximum, value));
 }
+
+// Випадковість кампанії (погода, нічні картки): звичайна, або з зерном — для щоденного випробування,
+// щоб у всіх того дня були однакові умови.
+const random = {
+    seed: null,
+    state: 0,
+
+    setSeed(seed) {
+        this.seed = seed;
+        this.state = seed === null ? 0 : seed >>> 0;
+    },
+
+    // mulberry32
+    campaign() {
+        if (this.seed === null) {
+            return Math.random();
+        }
+
+        this.state = (this.state + 0x6D2B79F5) >>> 0;
+        let value = this.state;
+
+        value = Math.imul(value ^ (value >>> 15), value | 1);
+        value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+
+        return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+    }
+};
 
 function randomBetween([minimum, maximum]) {
     return minimum + Math.random() * (maximum - minimum);

@@ -14,6 +14,13 @@ const persianWaves = {
     whipped: false,
     // Скільки утікачів батоги повернули в строй: вони додаються до наступної хвилі.
     rallied: 0,
+    // Офіцери, яких ще треба вивести з поточною хвилею, і на скільки вбиті офіцери знизили поріг утечі.
+    officersLeft: 0,
+    breakBonus: 0,
+    // Ксеркс: скільки разів зіскакував з трону, чи наступна хвиля — його гнів, анімація стрибка.
+    leaps: 0,
+    surge: false,
+    jumpTimer: 0,
     pause: WAVE_FIRST_DELAY,
 
     reset() {
@@ -25,6 +32,11 @@ const persianWaves = {
         this.broken = false;
         this.rallied = 0;
         this.pause = WAVE_FIRST_DELAY;
+        this.officersLeft = 0;
+        this.breakBonus = 0;
+        this.leaps = 0;
+        this.surge = false;
+        this.jumpTimer = 0;
     },
 
     // Ніч: нові воїни не виходять, усі Перси відходять у табір (а загін з обходу — у гори).
@@ -47,6 +59,9 @@ const persianWaves = {
     },
 
     update(deltaTime) {
+        this.jumpTimer = Math.max(0, this.jumpTimer - deltaTime);
+        this.checkXerxes();
+
         if (campaign.night) {
             return;
         }
@@ -83,7 +98,12 @@ const persianWaves = {
         const base = Math.min(WAVE_MAX_SIZE, WAVE_BASE_SIZE + progress.waveGrowth * (this.number - 1));
         const scale = this.kind === WAVE_KINDS.immortals ? WAVE_IMMORTALS_SIZE : 1;
 
-        this.size = Math.round(base * scale) + this.rallied;
+        // Гнів Ксеркса: хвиля більша.
+        const surge = this.surge ? XERXES_SURGE : 1;
+
+        this.size = Math.round(base * scale * surge) + this.rallied;
+        this.officersLeft = this.kind === WAVE_KINDS.levy ? OFFICERS_PER_WAVE : 0;
+        this.breakBonus = 0;
         this.rallied = 0;
         this.spawnLeft = this.size;
         this.spawnClock = 0;
@@ -94,7 +114,10 @@ const persianWaves = {
         // В останній день кожна хвиля — кліщі: частина воїнів (LAST_DAY_REAR_SHARE) — Безсмертні з тилу.
         const pincer = campaign.lastDay ? ' + ' + WAVE_KINDS.rear.name : '';
 
-        spawnBanner(world.width * 0.6, world.height * 0.22, `WAVE ${this.number}: ${this.kind.name}${pincer}`,
+        const wrath = this.surge ? " — XERXES' WRATH" : '';
+
+        this.surge = false;
+        spawnBanner(world.width * 0.6, world.height * 0.22, `WAVE ${this.number}: ${this.kind.name}${pincer}${wrath}`,
             TEAM_COLORS[PERSIANS], WAVE_BANNER_LIFE);
     },
 
@@ -105,9 +128,25 @@ const persianWaves = {
         const weights = flank ? WAVE_KINDS.rear.weights : this.kind.weights;
         const type = Math.random() < weights[0] ? INFANTRY : ELITE;
         const lane = Math.floor(Math.random() * LANE_OFFSETS.length);
+        const axeman = !flank && type === INFANTRY && this.number >= AXEMAN_FROM_WAVE && Math.random() < AXEMAN_SHARE;
+        const unit = GroundUnit.deploy(PERSIANS, type, lane, null, this.number, flank);
 
-        if (GroundUnit.deploy(PERSIANS, type, lane, null, this.number, flank)) {
+        if (unit) {
+            unit.axeman = axeman;
+            unit.health = unit.stats.health;
             this.spawnLeft--;
+        }
+
+        // Офіцери йдуть у другій половині хвилі, позаду своїх (поза розміром хвилі).
+        if (this.officersLeft > 0 && this.spawnLeft <= this.size / 2) {
+            const officer = GroundUnit.deploy(PERSIANS, INFANTRY, Math.floor(Math.random() * LANE_OFFSETS.length),
+                null, this.number);
+
+            if (officer) {
+                officer.officer = true;
+                officer.health = OFFICER_STATS.health;
+                this.officersLeft--;
+            }
         }
     },
 
@@ -121,14 +160,35 @@ const persianWaves = {
             return;
         }
 
-        this.lost++;
+        if (unit.officer) {
+            battle.officersSlain++;
+            this.breakBonus += OFFICER_BREAK;
+            spawnBanner(unit.x, unit.y - 45, 'THE OFFICER FALLS!', TEAM_COLORS[GREEKS], WAVE_BANNER_LIFE * 0.7);
+        } else {
+            this.lost++;
+        }
 
-        if (this.lost >= this.size * this.kind.breakShare) {
+        if (this.lost >= this.size * Math.max(0.1, this.kind.breakShare - this.breakBonus)) {
             this.rout();
         }
     },
 
+    // Кожні XERXES_LEAP_EVERY загиблих Ксеркс зіскакує з трону (до XERXES_LEAPS разів): наступна хвиля — його гнів.
+    checkXerxes() {
+        if (this.leaps >= XERXES_LEAPS || battle.persiansSlain < XERXES_LEAP_EVERY * (this.leaps + 1)) {
+            return;
+        }
+
+        this.leaps++;
+        this.surge = true;
+        progress.note('leap');
+        this.jumpTimer = 1.5;
+        spawnBanner(world.width * 0.7, world.height * 0.2, 'XERXES LEAPS FROM HIS THRONE', TEAM_COLORS[PERSIANS],
+            WAVE_BANNER_LIFE);
+    },
+
     rout() {
+        progress.note('broken');
         this.broken = true;
         this.spawnLeft = 0;
 

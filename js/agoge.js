@@ -39,6 +39,33 @@ const agogePanel = {
         );
         panel.appendChild(trial);
 
+        const today = progress.records.daily?.date === progress.todaySeed ? progress.records.daily.glory : 0;
+        const daily = document.createElement('div');
+        daily.className = 'agoge-row';
+        daily.append(
+            this.text(`DAILY TRIAL ${progress.daily ? 'ON' : 'OFF'}`),
+            this.text(`same weather, cards and modifier for everyone today: ${MODIFIERS[progress.dailyModifier].name}` +
+                ` · best today ${today}`, 'agoge-note'),
+            this.button(progress.daily ? 'TURN OFF' : 'TURN ON', true, () => progress.toggleDaily())
+        );
+        panel.appendChild(daily);
+
+        panel.appendChild(this.heading('MODIFIERS — harder battles, more glory'));
+
+        for (const [id, modifier] of Object.entries(MODIFIERS)) {
+            const on = progress.modifiers.has(id);
+            const row = document.createElement('div');
+            row.className = 'agoge-row';
+            row.append(
+                this.text(`${modifier.name} ${on ? 'ON' : 'OFF'}`),
+                this.text(`${modifier.text}, +${Math.round(modifier.glory * 100)}% glory`, 'agoge-note'),
+                this.button(on ? 'TURN OFF' : 'TURN ON', true, () => progress.toggleModifier(id))
+            );
+            panel.appendChild(row);
+        }
+
+        panel.appendChild(this.heading('UPGRADES'));
+
         for (const [id, upgrade] of Object.entries(AGOGE)) {
             const level = progress.levels[id];
             const cost = progress.cost(id);
@@ -51,6 +78,27 @@ const agogePanel = {
                     ? this.text('MAX', 'agoge-max')
                     : this.button(`BUY ${cost}`, progress.glory >= cost, () => progress.buy(id))
             );
+            panel.appendChild(row);
+        }
+
+        panel.appendChild(this.heading('SQUAD — named veterans who march into the next battle'));
+        panel.appendChild(this.text(progress.squad.length > 0
+            ? progress.squad.map(member => `${member.name} (${member.kills})`).join(' · ')
+            : `none yet: a Greek who kills ${SQUAD_MIN_KILLS} earns a name; the named who survive join the squad`,
+        'agoge-note'));
+
+        if (progress.records.fallen.length > 0) {
+            panel.appendChild(document.createElement('br'));
+            panel.appendChild(this.text('Remembered: ' + progress.records.fallen.join(', '), 'agoge-note'));
+        }
+
+        panel.appendChild(this.heading(`ACHIEVEMENTS ${progress.achievements.size}/${Object.keys(ACHIEVEMENTS).length}` +
+            ` (+${ACHIEVEMENT_GLORY} glory each)`));
+
+        for (const [id, achievement] of Object.entries(ACHIEVEMENTS)) {
+            const row = document.createElement('div');
+            row.className = progress.achievements.has(id) ? 'agoge-achievement done' : 'agoge-achievement';
+            row.textContent = `${progress.achievements.has(id) ? '★' : '·'} ${achievement.name} — ${achievement.text}`;
             panel.appendChild(row);
         }
 
@@ -67,6 +115,13 @@ const agogePanel = {
                 progress.reset();
             }
         }, 'agoge-reset'));
+    },
+
+    heading(content) {
+        const heading = document.createElement('div');
+        heading.className = 'agoge-heading';
+        heading.textContent = content;
+        return heading;
     },
 
     text(content, className = '') {

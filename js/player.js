@@ -4,7 +4,8 @@
 // керування: будь-яка з WASD/стрілок, Shift/Space або кнопка миші над полем одразу віддає Леоніда гравцеві.
 // Клавіша 3 повертає його ШІ (і знову бере керування).
 // A/D або ←/→ — крок уздовж лінії, W/S або ↑/↓ — сусідня лінія, курсор — куди Леонід дивиться,
-// ЛКМ (утримання) — удари списом, ПКМ — кидок списа в точку курсора, Shift/Space (утримання) — щит.
+// Удари списом — самі, коли ворог у досяжності; клік (будь-яка кнопка) — кидок списа в точку курсора;
+// Shift/Space (утримання) — щит.
 // Q/E/F — накази війську (commands.js). Якщо Леонід загинув — бій програно.
 // Клавіші, натискання яких віддає Леоніда гравцеві.
 const CONTROL_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift', ' '];
@@ -16,8 +17,9 @@ const player = {
     mouseY: 0,
     hasMouse: false,
     keys: new Set(),
-    striking: false,
     throwRequest: false,
+    // Ворог під курсором, у якого влучить кинутий спис (для підсвічування), або null.
+    target: null,
     laneRequest: 0,
     laneTimer: 0,
     message: '',
@@ -42,7 +44,6 @@ const player = {
 
     toggle() {
         this.enabled = !this.enabled;
-        this.striking = false;
         this.throwRequest = false;
 
         if (!this.enabled) {
@@ -129,21 +130,12 @@ window.addEventListener('mousedown', event => {
         return;
     }
 
-    if (event.button === 0) {
-        player.striking = true;
-    } else if (event.button === 2) {
+    if (event.button === 0 || event.button === 2) {
         player.throwRequest = true;
     }
 });
 
-window.addEventListener('mouseup', event => {
-    if (event.button === 0) {
-        player.striking = false;
-    }
-});
-
 window.addEventListener('blur', () => {
-    player.striking = false;
     player.keys.clear();
 });
 

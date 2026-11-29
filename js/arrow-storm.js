@@ -115,7 +115,7 @@ const arrowStorm = {
             explosionRadius: shot.explosionRadius,
             team: PERSIANS,
             owner: archer,
-            damage: ARROW_STORM_DAMAGE * progress.persianDamage,
+            damage: ARROW_STORM_DAMAGE * progress.persianDamage * campaign.arrowFactor,
             kind: 'arrow',
             targetLane: target.lane,
             fire: Boolean(archer.perk?.fire),

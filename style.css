@@ -134,3 +134,18 @@ canvas {
     background: #5a2a24;
     color: #d8d0c0;
 }
+
+.agoge-heading {
+    margin: 14px 0 6px;
+    color: #ffd966;
+}
+
+.agoge-achievement {
+    margin: 3px 0;
+    color: #8a7a64;
+    font-weight: normal;
+}
+
+.agoge-achievement.done {
+    color: #ffd700;
+}

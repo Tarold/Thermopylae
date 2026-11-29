@@ -47,6 +47,59 @@ const battle = {
     // Рівень Леоніда в цьому бою (0 — перший) і повний резерв цього бою (300 + агоге).
     leonidasLevel: 0,
     reserveMax: GREEK_RESERVE,
+    // Тіла загиблих на землі: { x, lane, team }.
+    bodies: [],
+    // Для загону й досягнень: імена полеглих героїв, вбивства кинутим списом Леоніда, убиті офіцери,
+    // найменша частка здоров'я Леоніда за бій.
+    fallenHeroes: [],
+    throwKills: 0,
+    officersSlain: 0,
+    leonidasMinShare: 1,
+    // Фокейська стіна: міцність зараз і найбільша.
+    wall: { hp: WALL_HP, max: WALL_HP },
+
+    // Де стоїть стіна (центр, як її малює Art.drawWall).
+    get wallX() {
+        return world.basePosition(GREEKS) - 58;
+    },
+
+    addBody(unit) {
+        this.bodies.push({ x: unit.x, lane: unit.lane, team: unit.team });
+
+        if (this.bodies.length > BODY_MAX) {
+            this.bodies.shift();
+        }
+    },
+
+    // Скільки тіл під ногами в точці x на лінії lane.
+    bodiesAt(x, lane) {
+        let count = 0;
+
+        for (const body of this.bodies) {
+            if (body.lane === lane && Math.abs(body.x - x) < BODY_RADIUS) {
+                count++;
+            }
+        }
+
+        return count;
+    },
+
+    // Удар по стіні; коли міцність скінчилась — пролом.
+    damageWall(amount) {
+        if (this.wall.hp <= 0) {
+            return;
+        }
+
+        this.wall.hp = Math.max(0, this.wall.hp - amount);
+        spawnDust(this.wallX + 10, world.groundLevel() - 10, 1);
+
+        if (this.wall.hp === 0) {
+            progress.note('breach');
+            spawnDust(this.wallX, world.groundLevel() - 20, 20);
+            spawnBanner(this.wallX + 120, world.height * 0.3, 'THE WALL IS BREACHED!', TEAM_COLORS[PERSIANS],
+                WAVE_BANNER_LIFE);
+        }
+    },
     elapsed: 0,
     // Бій скінчився (прохід упав або вистояв): секунд до автоматичного перезапуску (0 — бій триває).
     fallenTimer: 0,
@@ -89,6 +142,7 @@ const battle = {
 
         player.update(deltaTime);
         progress.update(deltaTime);
+        hints.update(deltaTime);
         commands.update(deltaTime);
         this.waves.update(deltaTime);
         this.arrowStorm.update(deltaTime);
@@ -154,8 +208,10 @@ const battle = {
         context.setTransform(world.scale, 0, 0, world.scale, 0, 0);
         Art.drawBackground(time);
 
-        // Далекі лінії малюються першими, щоб ближні перекривали їх.
+        // Далекі лінії малюються першими, щоб ближні перекривали їх; тіла — під живими.
         for (let lane = 0; lane < LANE_OFFSETS.length; lane++) {
+            Art.drawBodies(this.bodies, lane);
+
             for (const unit of this.groundUnits) {
                 if (unit.active && unit.lane === lane) {
                     unit.draw(time);
@@ -168,6 +224,8 @@ const battle = {
                 smoke.draw();
             }
         }
+
+        Art.drawWeather(this.campaign.weather, time);
 
         const darkness = Math.max(this.arrowStorm.dusk, this.campaign.darkness);
 
@@ -201,6 +259,10 @@ const battle = {
 
         if (progress.choice) {
             Art.drawPerkChoice();
+        }
+
+        if (hints.current && !this.over) {
+            Art.drawHint(hints.current);
         }
 
         if (this.showScores) {
@@ -251,6 +313,20 @@ const battle = {
         for (let index = 0; index < 3; index++) {
             GroundUnit.deploy(PERSIANS, ARCHER, index % LANE_OFFSETS.length);
         }
+
+        // Загін ветеранів з минулих боїв стає в перші шеренги, зі своїми іменами й вбивствами.
+        progress.squad.forEach((member, index) => {
+            const lane = index % LANE_OFFSETS.length;
+            const unit = GroundUnit.deploy(GREEKS, ELITE, lane, world.holdLine() - lane * 6 - RANK_SPACING * 0.5);
+
+            if (unit) {
+                unit.squadName = member.name;
+                unit.kills = member.kills;
+                unit.veteran = true;
+                unit.legendary = member.kills >= unit.stats.legend.kills;
+                unit.health = unit.maxHealth;
+            }
+        });
     },
 
     // Новий бій з нуля: повний резерв, чисте поле.
@@ -265,15 +341,24 @@ const battle = {
             spawner.reset();
         }
 
+        // Спершу прогрес: він задає випробування, модифікатори й зерно щоденного бою (погода, картки).
+        progress.startBattle();
         this.arrowStorm.reset();
         this.waves.reset();
         this.campaign.reset();
         this.othismos.reset();
         commands.reset();
-        progress.startBattle();
+        hints.reset();
         this.reserveMax = GREEK_RESERVE + progress.reserveBonus;
         this.greekReserve = this.reserveMax;
         this.leonidasLevel = 0;
+        this.bodies = [];
+        this.wall.max = progress.wallMax;
+        this.wall.hp = this.wall.max;
+        this.fallenHeroes = [];
+        this.throwKills = 0;
+        this.officersSlain = 0;
+        this.leonidasMinShare = 1;
         this.persiansSlain = 0;
         this.persiansDrowned = 0;
         this.leonidasFallen = false;

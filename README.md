@@ -21,13 +21,17 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 - **Council by the fire.** Each night you choose one of three cards (four with War Council) for the rest of the battle: repair the Wall, stones for the helots, tend the wounded, scouts on the path, drill the phalanx, sharpen the spears, council of war, the king's guard. Press `1`–`4` or click a card. While you think, the night waits (up to 20 s); if you don't choose, you get nothing.
 - **Leonidas grows, the men harden.** Leonidas levels up at 10, 25, 45, 70 and 100 kills: more HP, harder blows, faster spear throws. Greeks who live through a day become veterans (more HP and damage, a light bar over the helmet).
 - **The Persians learn.** Each feigned retreat in a battle fools fewer of them, and they answer a shield wall with an arrow storm.
-- **Glory, agoge and trials.** Every battle, lost or won, earns glory (Persians slain, days held, victory, Leonidas' kills) and a rating from S to D. Spend glory in the **agoge** (`4`): bronze shields, spear drill, a larger muster, the king's vigor, strategos (shorter order cooldowns), war council (a fourth card). A victory unlocks the next **trial**: Persians hit 12% harder and come in bigger waves per level, and glory grows by 25%. Progress, records and the chosen trial are saved in your browser.
+- **Glory, agoge and trials.** Every battle, lost or won, earns glory (Persians slain, days held, victory, Leonidas' kills) and a rating from S to D. Spend glory in the **agoge** (`4`): bronze shields, spear drill, a larger muster, the king's vigor, strategos (shorter order cooldowns), war council (a fourth card). A victory unlocks the next **trial**: Persians hit 12% harder and come in bigger waves per level, and glory grows by 25%. **Modifiers** (no helots, no wall, no night council, slow orders) make a battle harder for +25% glory each. The **daily trial** gives everyone the same weather, cards and modifier on a given day; your best daily glory is kept. Ten **achievements** add 50 glory each. After every battle a short **chronicle** tells each day: Persians slain, waves broken, Xerxes' leaps, the breach, the card chosen at night. Progress, records, squad and achievements are saved in your browser.
+- **Officers, axemen and Xerxes.** Every wave of Medes brings two officers with whips who stay behind their men; kill one (a thrown spear is ideal) and the wave breaks sooner. From wave 3, Saka axemen without shields shatter the shield of whoever they hit for 8 s — kill them first or lock shields. Xerxes watches from his throne above the camp; every 120 Persian dead he leaps up (Herodotus VII.212) and his next wave is 40% bigger.
+- **A battlefield that changes.** The dead stay where they fall and slow anyone who walks over them, so a wall of bodies grows at the front (they are buried each night). The Phocian Wall now has strength: on day 3 the Immortals from the rear must break it first; it is patched each night, and the "Repair the Wall" card rebuilds it stronger. Each day brings weather: clear sky, rain (arrows weaker), sea fog (arrows and stones weaker) or scorching heat (men tire faster).
+- **The squad.** A Greek who kills 5 earns a name (Dienekes, Alpheus, Maron…). The named who live through a battle become your squad: up to five veterans who march into the next battle with their kills. The fallen are remembered in the agoge.
+- **Hints.** In your first three battles short hints appear at the right moment (shield under arrows, feigned retreat, healing, officers, axemen, the rear).
 - **Victory or death.** Hold the pass through the whole of day 3 (5 minutes, the countdown is at the top) and Xerxes turns back: *the Hot Gates hold*. Left to the AI, the Greeks never win.
 - **Asymmetry.** The Greeks have a finite reserve of **300**, and each reinforcement takes one man from it. The Persians have no end. When the reserve is spent and the pass is empty, the Hot Gates fall. The game then shows on which day the pass fell, how long you held, how many waves came and how many Persians fell (and drowned), and starts a new battle.
 - **Counter-fire.** Slingers and archers shoot the enemy's slingers and archers first, when they can reach them.
 - **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
 - **"Our arrows will blot out the sun."** Every 14–20 s, all Persian archers loose a mass volley. The sky darkens, and the Greeks raise their shields overhead, stop and wait for it to pass. *"Then we shall fight in the shade."*
-- **Play as Leonidas.** The king stands behind the phalanx in every battle and fights on his own until you touch the controls: any of `WASD`, the arrows, `Shift`/`Space` or a click on the field puts him in your hands (`3` hands him back to the AI). He has a gold crest, a marker and a health bar over his head. Walk the whole pass, switch lanes, thrust with the spear (it hits two enemies), throw a spear where you aim and raise the shield to block almost anything. Next to his men (two Greeks close by) he slowly heals, once nobody has wounded him for 3 s: step back behind the front rank to recover. He is not taken from the reserve. **If Leonidas falls, the battle is lost.** 
+- **Play as Leonidas.** The king stands behind the phalanx in every battle and fights on his own until you touch the controls: any of `WASD`, the arrows, `Shift`/`Space` or a click on the field puts him in your hands (`3` hands him back to the AI). He has a gold crest, a marker and a health bar over his head. Easy to learn: walk the whole pass and switch lanes; he thrusts with his spear by himself whenever an enemy is in reach (two at a time); click to throw a spear where you aim (the target is framed in gold); hold the shield to block almost anything. Next to his men (two Greeks close by) he slowly heals, once nobody has wounded him for 3 s: step back behind the front rank to recover. He is not taken from the reserve. **If Leonidas falls, the battle is lost.** 
 - **Orders.** While Leonidas lives, you command the army:
   - `Q` **Feigned retreat** (Herodotus VII.211): the Greeks turn and fall back toward the Wall; the Persians nearby break ranks to chase them (no blocking, no ranks, marked `?`). Then the Greeks turn and strike 2.5× harder for 4 s. Cooldown 35 s.
   - `E` **Shield wall**: for 6 s the Greeks stand fast, block 25% more and shove harder. Cooldown 25 s.
@@ -64,8 +68,7 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 | `A` / `D` or `←` / `→` | Leonidas: step left / right |
 | `W` / `S` or `↑` / `↓` | Leonidas: lane up / down |
 | Mouse | Leonidas faces the cursor |
-| Left button (hold) | Leonidas: spear thrusts |
-| Right button | Leonidas: throw a spear at the cursor |
+| Click (any button) | Leonidas: throw a spear at the cursor |
 | `Shift` / `Space` (hold) | Leonidas: shield (blocks 95%, no attacks, half speed) |
 | `Q` | Order: feigned retreat |
 | `E` | Order: shield wall |
@@ -101,7 +104,8 @@ xdg-open index.html        # macOS: open index.html · Windows: start index.html
 | `js/battle.js` | Spawners, the Greek reserve, defeat and restart, the update/render loop |
 | `js/player.js` | Player input and Leonidas (taking control, summon, keys and mouse) |
 | `js/commands.js` | Leonidas' orders: feigned retreat, shield wall, forward |
-| `js/progress.js` | Glory, agoge levels, trials, records (saved in localStorage), night cards, battle result |
+| `js/progress.js` | Glory, agoge levels, trials, modifiers, daily trial, squad, achievements, records (saved in localStorage), night cards, chronicle, battle result |
+| `js/hints.js` | Hints for the first battles |
 | `js/settings.js`, `js/help.js`, `js/agoge.js` | Settings panel, help overlay, agoge panel |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the per-file API.

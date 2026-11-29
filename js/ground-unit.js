@@ -46,10 +46,25 @@ class GroundUnit {
         this.disorderTimer = 0;
         // Грек пережив день — ветеран (більше здоров'я й шкоди).
         this.veteran = false;
+        // Особливі Перси: офіцер із батогом, сакський сокирник; скільки ще розбитий щит; таймер батога.
+        this.officer = false;
+        this.axeman = false;
+        this.shieldBreak = 0;
+        this.whipTimer = 0;
+        // Ім'я героя (Грек з SQUAD_MIN_KILLS вбивствами або член загону) або null.
+        this.squadName = null;
     }
 
     get stats() {
-        return this.hero ? LEONIDAS_STATS : UNIT_STATS[this.team][this.type];
+        if (this.hero) {
+            return LEONIDAS_STATS;
+        }
+
+        if (this.officer) {
+            return OFFICER_STATS;
+        }
+
+        return this.axeman ? AXEMAN_STATS : UNIT_STATS[this.team][this.type];
     }
 
     // Леонідом зараз керує гравець.
@@ -174,6 +189,11 @@ class GroundUnit {
         this.slideTarget = null;
         this.disorderTimer = 0;
         this.veteran = false;
+        this.officer = false;
+        this.axeman = false;
+        this.shieldBreak = 0;
+        this.whipTimer = randomBetween(OFFICER_WHIP_TIME);
+        this.squadName = null;
     }
 
     // Найбільше здоров'я: Леонід — з агоге, нічною карткою й рівнями; ветерани — × VETERAN_HEALTH.
@@ -231,6 +251,10 @@ class GroundUnit {
         if (this.health <= 0) {
             this.destroy();
 
+            if (attacker?.hero && kind === 'javelin') {
+                battle.throwKills++;
+            }
+
             if (attacker && attacker.team !== this.team) {
                 attacker.addKill(this.stats.killValue);
             }
@@ -252,7 +276,9 @@ class GroundUnit {
         const wall = this.team === GREEKS
             ? (commands.active('wall') ? SHIELD_WALL_BLOCK : 0) + progress.greekBlock
             : 0;
-        const block = Math.min(BLOCK_CAP, (this.stats.block + this.auraBonus() + this.phalanxBonus()) * fatigue + wall);
+        const broken = this.shieldBreak > 0 ? SHIELD_BREAK_FACTOR : 1;
+        const block = Math.min(BLOCK_CAP,
+            ((this.stats.block + this.auraBonus() + this.phalanxBonus()) * fatigue + wall) * broken);
         let chance = block;
 
         if (kind === 'arrow') {
@@ -329,6 +355,11 @@ class GroundUnit {
             return;
         }
 
+        // Грек, що набрав SQUAD_MIN_KILLS вбивств, стає героєм з іменем (кандидат у загін).
+        if (this.team === GREEKS && !this.squadName && this.kills >= SQUAD_MIN_KILLS) {
+            this.squadName = progress.takeName();
+        }
+
         if (!this.legendary && this.kills >= this.stats.legend.kills) {
             this.becomeLegend();
         }
@@ -353,6 +384,11 @@ class GroundUnit {
 
     destroy() {
         this.active = false;
+        battle.addBody(this);
+
+        if (this.squadName) {
+            battle.fallenHeroes.push(this.squadName);
+        }
         spawnBlood(this.x, this.y - 6, -this.facing, 8);
         spawnDust(this.x, this.y, 5);
 
@@ -365,7 +401,6 @@ class GroundUnit {
         if (this.hero) {
             battle.leonidasFallen = true;
             player.enabled = false;
-            player.striking = false;
             battle.lose();
         }
     }
@@ -386,6 +421,7 @@ class GroundUnit {
         this.strikeTimer = Math.max(0, this.strikeTimer - deltaTime);
         this.throwTimer = Math.max(0, this.throwTimer - deltaTime);
         this.disorderTimer = Math.max(0, this.disorderTimer - deltaTime);
+        this.shieldBreak = Math.max(0, this.shieldBreak - deltaTime);
         this.moving = false;
 
         if (this.team === GREEKS && this.melee) {
@@ -394,6 +430,7 @@ class GroundUnit {
 
         if (this.hero) {
             this.regenerate(deltaTime);
+            battle.leonidasMinShare = Math.min(battle.leonidasMinShare, this.health / this.maxHealth);
         } else if (this.melee) {
             this.updateStamina(deltaTime);
         }
@@ -418,7 +455,7 @@ class GroundUnit {
     updateStamina(deltaTime) {
         this.combatTimer = Math.max(0, this.combatTimer - deltaTime);
 
-        const change = this.combatTimer > 0 ? -STAMINA_DRAIN : STAMINA_RECOVER;
+        const change = this.combatTimer > 0 ? -STAMINA_DRAIN * campaign.staminaFactor : STAMINA_RECOVER;
 
         this.stamina = clamp(this.stamina + change * deltaTime, 0, 1);
 
@@ -487,6 +524,12 @@ class GroundUnit {
 
         this.facing = nearest ? Math.sign(nearest.x - this.x) || this.direction : this.direction;
 
+        // Безсмертні з тилу спершу ламають Фокейську стіну (якщо поруч немає Грека, з яким можна битися).
+        if (this.flank && battle.wall.hp > 0 && this.x < battle.wallX && distance >= this.stats.range) {
+            this.attackWall(deltaTime);
+            return;
+        }
+
         if (distance < this.stats.range) {
             this.aimAngle = Math.atan2(Movement.aimPointY(nearest) - (this.y + SPEAR_SHOULDER_Y), nearest.x - this.x);
 
@@ -502,6 +545,12 @@ class GroundUnit {
         }
 
         // Тиск заніс грецького воїна за лінію утримання, а ворога поруч уже немає — повертається в стрій.
+        // Офіцер не лізе в бій: стоїть позаду своєї хвилі й час від часу хльоскає батогом.
+        if (this.officer && distance < OFFICER_STANDOFF && distance > this.stats.range) {
+            this.updateOfficerWhip(deltaTime);
+            return;
+        }
+
         // Відходить, доки не впреться в наступну шеренгу (RANK_SPACING).
         if (this.follower && distance > MELEE_REACH * 1.5 &&
             this.x > world.holdLine() + commands.holdLineShift + 2) {
@@ -519,6 +568,35 @@ class GroundUnit {
             } else if (this.isPressedToSea() && Math.random() < PRESS_DROWN_RATE * deltaTime) {
                 this.drown();
             }
+        }
+    }
+
+    attackWall(deltaTime) {
+        this.facing = 1;
+        this.aimAngle = 0;
+
+        if (this.x < battle.wallX - WALL_FRONT) {
+            if (!this.blockedByAlly(1)) {
+                this.advance(deltaTime, 1);
+            }
+
+            return;
+        }
+
+        if (this.reload <= 0) {
+            this.reload = this.stats.reload * (0.85 + Math.random() * 0.3);
+            this.strikeTimer = STRIKE_TIME;
+            battle.damageWall(this.stats.damage * this.damageFactor * WALL_DAMAGE_FACTOR);
+        }
+    }
+
+    updateOfficerWhip(deltaTime) {
+        this.whipTimer -= deltaTime;
+
+        if (this.whipTimer <= 0) {
+            this.whipTimer = randomBetween(OFFICER_WHIP_TIME);
+            this.throwTimer = STRIKE_TIME * 2;
+            spawnWhipCrack(this.x + this.facing * 14, this.y - 18);
         }
     }
 
@@ -556,8 +634,8 @@ class GroundUnit {
             ? Math.atan2(Movement.aimPointY(victims[0]) - (this.y + SPEAR_SHOULDER_Y), victims[0].x - this.x)
             : (this.facing === 1 ? 0 : Math.PI);
 
-        // Удар списом можна робити й у порожнечу: анімація є, шкоди немає.
-        if (player.striking && !player.shield && this.reload <= 0) {
+        // Удар списом — сам, щойно ворог у досяжності з того боку, куди Леонід дивиться (і щит опущено).
+        if (victims.length > 0 && !player.shield && this.reload <= 0) {
             this.reload = this.stats.reload;
             this.strikeTimer = STRIKE_TIME;
 
@@ -566,6 +644,8 @@ class GroundUnit {
             }
         }
 
+        player.target = this.findThrowTarget();
+
         if (player.takeThrowRequest() && !player.shield && this.javelinReload <= 0) {
             const handY = this.y - 12;
             const targetY = world.laneLevel(this.lane) - UNIT_HIT_CENTER_Y;
@@ -573,6 +653,27 @@ class GroundUnit {
             this.javelinReload = LEONIDAS_JAVELIN_RELOAD * (1 - LEONIDAS_LEVEL_THROW * battle.leonidasLevel);
             this.launchJavelin(player.mouseX - this.x, targetY - handY, this.lane, LEONIDAS_JAVELIN_DAMAGE);
         }
+    }
+
+    // Ворог, у якого влучить кинутий спис: на лінії Леоніда, найближчий до курсора (не далі THROW_PICK_RADIUS)
+    // і в межах дальності кидка. Для підсвічування.
+    findThrowTarget() {
+        if (!player.hasMouse || Math.abs(player.mouseX - this.x) > JAVELIN_RANGE) {
+            return null;
+        }
+
+        let best = null;
+        let bestDistance = THROW_PICK_RADIUS;
+
+        for (const enemy of battle.groundUnits) {
+            if (enemy.active && enemy.team !== this.team && enemy.lane === this.lane &&
+                Math.abs(enemy.x - player.mouseX) < bestDistance) {
+                best = enemy;
+                bestDistance = Math.abs(enemy.x - player.mouseX);
+            }
+        }
+
+        return best;
     }
 
     // Перс на лінії біля моря, якого в тісняві підпирають свої ззаду.
@@ -619,6 +720,11 @@ class GroundUnit {
         const victims = this.perk?.cleave ? this.findGroundTargets(this.stats.range, this.perk.cleave) : [target];
 
         for (const victim of victims) {
+            // Сокира розбиває щит, навіть якщо удар прийнято на щит.
+            if (this.axeman) {
+                victim.shieldBreak = SHIELD_BREAK_TIME;
+            }
+
             victim.takeDamage(damage, this, 'melee');
         }
     }
@@ -764,7 +870,7 @@ class GroundUnit {
                 owner: this,
                 damage: (this.perk?.damage ?? this.stats.damage) * (this.team === GREEKS
                     ? progress.helotDamage
-                    : progress.persianDamage),
+                    : progress.persianDamage) * (archer ? campaign.arrowFactor : campaign.stoneFactor),
                 kind: archer ? 'arrow' : 'stone',
                 targetLane: target.lane,
                 fire: archer && Boolean(this.perk?.fire)
@@ -773,8 +879,12 @@ class GroundUnit {
     }
 
     // Перс без строю біжить швидше (FEIGN_CHASE_SPEED).
+    // Тіла під ногами сповільнюють (BODY_SLOW за кожне, не нижче BODY_SLOW_MIN).
     advance(deltaTime, heading = this.direction) {
-        Movement.advanceGroundUnit(this, deltaTime * (this.disordered ? FEIGN_CHASE_SPEED : 1), heading);
+        const bodies = Math.max(BODY_SLOW_MIN, 1 - BODY_SLOW * battle.bodiesAt(this.x, this.lane));
+        const speed = (this.disordered ? FEIGN_CHASE_SPEED : 1) * bodies;
+
+        Movement.advanceGroundUnit(this, deltaTime * speed, heading);
         this.moving = true;
 
         if (Movement.isOutsideField(this)) {
