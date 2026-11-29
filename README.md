@@ -15,12 +15,12 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 - **Morale and rout.** When three quarters of a wave have fallen (85% for the Immortals), the rest break and run back to camp with their backs to the spears, unable to block. At the camp the officers' whips drive most of them back into the next wave.
 - **Press into the sea.** On the lane by the gulf, men crammed in the Persian column are sometimes pushed into the water and drown.
 - **Three days.** As in Herodotus, the battle lasts three days, about 7 minutes in all. Days 1 and 2 (80 s each) end at dusk: the Persians withdraw to their camp, campfires burn, and at dawn the surviving Greeks are rested and whole again. In the second night a chain of torches crosses the mountain: *Ephialtes leads the Immortals over the path*. On day 3 there is no night. At dawn Leonidas dismisses the allies (the reserve shrinks by 40%), and every wave closes in like pincers: half of it comes from the front, half are Immortals **from the rear**, by the Phocian Wall. The Greeks turn to fight on both sides.
-- **Victory or death.** Hold the pass through the whole of day 3 (5½ minutes, the countdown is at the top) and Xerxes turns back: *the Hot Gates hold*. The army alone almost never manages it; with Leonidas in your hands it is possible.
+- **Victory or death.** Hold the pass through the whole of day 3 (5½ minutes, the countdown is at the top) and Xerxes turns back: *the Hot Gates hold*. Left to the AI, the Greeks win about one battle in three; take control of Leonidas to do better.
 - **Asymmetry.** The Greeks have a finite reserve of **300**, and each reinforcement takes one man from it. The Persians have no end. When the reserve is spent and the pass is empty, the Hot Gates fall. The game then shows on which day the pass fell, how long you held, how many waves came and how many Persians fell (and drowned), and starts a new battle.
 - **Counter-fire.** Slingers and archers shoot the enemy's slingers and archers first, when they can reach them.
 - **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
 - **"Our arrows will blot out the sun."** Every 14–20 s, all Persian archers loose a mass volley. The sky darkens, and the Greeks raise their shields overhead, stop and wait for it to pass. *"Then we shall fight in the shade."*
-- **Play as Leonidas.** Press `3` to take the field as the king: gold crest, a marker and a health bar over his head. Walk the whole pass, switch lanes, thrust with the spear (it hits two enemies), throw a spear where you aim and raise the shield to block almost anything. Next to his men (two Greeks close by) he slowly heals, once nobody has wounded him for 3 s: step back behind the front rank to recover. He is not taken from the reserve, but he lives only once per battle. Press `3` again and he fights on by himself.
+- **Play as Leonidas.** The king stands behind the phalanx in every battle and fights on his own. Press `3` to take control of him: gold crest, a marker and a health bar over his head. Walk the whole pass, switch lanes, thrust with the spear (it hits two enemies), throw a spear where you aim and raise the shield to block almost anything. Next to his men (two Greeks close by) he slowly heals, once nobody has wounded him for 3 s: step back behind the front rank to recover. He is not taken from the reserve, but he lives only once per battle. Press `3` again and he fights on by himself.
 - **Legends.** Warriors who rack up kills are promoted, with a slow-motion banner:
 
   | Unit | Legend | Perk |
@@ -48,7 +48,7 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 | `F1` | Show shortcuts |
 | `1` | Toggle the scoreboard (best kills per unit type vs. kills needed for legend) |
 | `2` | Toggle the settings panel (how many of each unit can be alive at once, per side) |
-| `3` | Play as Leonidas (again — he fights on his own) |
+| `3` | Take control of Leonidas (again — he fights on his own) |
 | `A` / `D` or `←` / `→` | Leonidas: step left / right |
 | `W` / `S` or `↑` / `↓` | Leonidas: lane up / down |
 | Mouse | Leonidas faces the cursor |

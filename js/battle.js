@@ -254,10 +254,8 @@ const battle = {
         this.victory = false;
         this.slowTimer = 0;
         this.deployInitialForces();
-
-        if (player.enabled) {
-            player.summon();
-        }
+        // Леонід є в кожному бою: сам б'ється як ШІ, доки гравець не візьме керування (клавіша 3).
+        player.summon();
     },
 
     // Застосовує повзунки: зайвих воїнів прибирає одразу.

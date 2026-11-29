@@ -5,7 +5,7 @@ const HELP_LINES = [
     ['F1', 'this help'],
     ['1', 'top scores to legend'],
     ['2', 'settings'],
-    ['3', 'play as Leonidas'],
+    ['3', 'control Leonidas'],
     ['A / D', 'step left / right'],
     ['W / S', 'lane up / down'],
     ['LMB', 'spear (hold)'],
