@@ -44,6 +44,8 @@ class GroundUnit {
         this.slideTarget = null;
         // Скільки ще перс без строю (погнався за удаваним відступом Греків).
         this.disorderTimer = 0;
+        // Грек пережив день — ветеран (більше здоров'я й шкоди).
+        this.veteran = false;
     }
 
     get stats() {
@@ -101,7 +103,7 @@ class GroundUnit {
             return null;
         }
 
-        const limit = settings.limit(team, type);
+        const limit = settings.limit(team, type) + progress.extraLimit(team, type);
         const alive = battle.groundUnits.filter(candidate =>
             candidate.active && !candidate.hero && candidate.team === team && candidate.type === type).length;
 
@@ -135,7 +137,7 @@ class GroundUnit {
         unit.spawn(GREEKS, ELITE, lane, x, 0, false);
         unit.hero = true;
         unit.legendary = true;
-        unit.health = LEONIDAS_STATS.health;
+        unit.health = unit.maxHealth;
         spawnLegendEffect(unit.x, unit.y, LEONIDAS_STATS.name);
 
         return unit;
@@ -171,6 +173,30 @@ class GroundUnit {
         this.combatTimer = 0;
         this.slideTarget = null;
         this.disorderTimer = 0;
+        this.veteran = false;
+    }
+
+    // Найбільше здоров'я: Леонід — з агоге, нічною карткою й рівнями; ветерани — × VETERAN_HEALTH.
+    get maxHealth() {
+        if (this.hero) {
+            return LEONIDAS_STATS.health + progress.leonidasHealth + battle.leonidasLevel * LEONIDAS_LEVEL_HEALTH;
+        }
+
+        const base = this.legendary ? this.stats.legend.health : this.stats.health;
+
+        return base * (this.veteran ? VETERAN_HEALTH : 1);
+    }
+
+    // Множник шкоди від прогресу: Греки — агоге, картки, ветеранство, рівні Леоніда; Перси — випробування.
+    get damageFactor() {
+        if (this.team === PERSIANS) {
+            return progress.persianDamage;
+        }
+
+        const veteran = this.veteran ? VETERAN_DAMAGE : 1;
+        const level = this.hero ? 1 + LEONIDAS_LEVEL_DAMAGE * battle.leonidasLevel : 1;
+
+        return progress.greekDamage * veteran * level * commands.greekDamage;
     }
 
     get disordered() {
@@ -223,7 +249,9 @@ class GroundUnit {
         }
 
         const fatigue = STAMINA_BLOCK_MIN + (1 - STAMINA_BLOCK_MIN) * this.stamina;
-        const wall = this.team === GREEKS && commands.active('wall') ? SHIELD_WALL_BLOCK : 0;
+        const wall = this.team === GREEKS
+            ? (commands.active('wall') ? SHIELD_WALL_BLOCK : 0) + progress.greekBlock
+            : 0;
         const block = Math.min(BLOCK_CAP, (this.stats.block + this.auraBonus() + this.phalanxBonus()) * fatigue + wall);
         let chance = block;
 
@@ -263,15 +291,15 @@ class GroundUnit {
         }
 
         this.regenerating = allies >= LEONIDAS_REGEN_ALLIES && this.sinceWound >= LEONIDAS_REGEN_DELAY &&
-            this.health < LEONIDAS_STATS.health;
+            this.health < this.maxHealth;
 
         if (this.regenerating) {
-            this.health = Math.min(LEONIDAS_STATS.health, this.health + LEONIDAS_REGEN * deltaTime);
+            this.health = Math.min(this.maxHealth, this.health + LEONIDAS_REGEN * deltaTime);
         }
     }
 
     phalanxBonus() {
-        return Math.min(this.phalanx, PHALANX_MAX_ALLIES) * PHALANX_BLOCK_PER_ALLY;
+        return Math.min(this.phalanx, PHALANX_MAX_ALLIES) * PHALANX_BLOCK_PER_ALLY * progress.phalanxFactor;
     }
 
     // Скільки грецьких воїнів ближнього бою стоїть пліч-о-пліч: на своїй або сусідній лінії, ближче за PHALANX_RADIUS.
@@ -297,11 +325,23 @@ class GroundUnit {
 
         if (this.hero) {
             battle.leonidasKills = this.kills;
+            this.checkLevel();
             return;
         }
 
         if (!this.legendary && this.kills >= this.stats.legend.kills) {
             this.becomeLegend();
+        }
+    }
+
+    // Леонід набрав вбивств на новий рівень: +здоров'я (і лікування на стільки ж), +шкода, швидший кидок списа.
+    checkLevel() {
+        const level = LEONIDAS_LEVEL_KILLS.filter(kills => this.kills >= kills).length;
+
+        if (level > battle.leonidasLevel) {
+            battle.leonidasLevel = level;
+            this.health = Math.min(this.maxHealth, this.health + LEONIDAS_LEVEL_HEALTH);
+            spawnBanner(this.x, this.y - 50, `LEONIDAS — LEVEL ${level + 1}`, LEGEND_COLOR, WAVE_BANNER_LIFE * 0.7);
         }
     }
 
@@ -463,7 +503,7 @@ class GroundUnit {
 
         // Тиск заніс грецького воїна за лінію утримання, а ворога поруч уже немає — повертається в стрій.
         // Відходить, доки не впреться в наступну шеренгу (RANK_SPACING).
-        if (this.team === GREEKS && distance > MELEE_REACH * 1.5 &&
+        if (this.follower && distance > MELEE_REACH * 1.5 &&
             this.x > world.holdLine() + commands.holdLineShift + 2) {
             if (!this.blockedByAlly(-1)) {
                 this.x -= REFORM_SPEED * deltaTime;
@@ -522,7 +562,7 @@ class GroundUnit {
             this.strikeTimer = STRIKE_TIME;
 
             for (const victim of victims) {
-                victim.takeDamage(this.perk.damage * commands.greekDamage, this, 'melee');
+                victim.takeDamage(this.perk.damage * this.damageFactor, this, 'melee');
             }
         }
 
@@ -530,7 +570,7 @@ class GroundUnit {
             const handY = this.y - 12;
             const targetY = world.laneLevel(this.lane) - UNIT_HIT_CENTER_Y;
 
-            this.javelinReload = LEONIDAS_JAVELIN_RELOAD;
+            this.javelinReload = LEONIDAS_JAVELIN_RELOAD * (1 - LEONIDAS_LEVEL_THROW * battle.leonidasLevel);
             this.launchJavelin(player.mouseX - this.x, targetY - handY, this.lane, LEONIDAS_JAVELIN_DAMAGE);
         }
     }
@@ -575,8 +615,7 @@ class GroundUnit {
         this.strikeTimer = STRIKE_TIME;
         this.combatTimer = STAMINA_COMBAT_TIME;
 
-        const bonus = this.team === GREEKS ? commands.greekDamage : 1;
-        const damage = (this.perk?.damage ?? this.stats.damage) * this.fatigueDamage * bonus;
+        const damage = (this.perk?.damage ?? this.stats.damage) * this.fatigueDamage * this.damageFactor;
         const victims = this.perk?.cleave ? this.findGroundTargets(this.stats.range, this.perk.cleave) : [target];
 
         for (const victim of victims) {
@@ -626,9 +665,15 @@ class GroundUnit {
     // Греки не заходять далі найвужчого місця проходу; пращники стоять позаду фаланги.
     // Назад, до ворога в тилу (heading −1), Грек іти може.
     // Під наказом «стіна щитів» Греки стоять, під наказом «уперед» лінія утримання зсувається на CHARGE_DISTANCE.
+    // Леонід без гравця стоїть за фалангою (LEONIDAS_AI_HOLD_BACK від лінії) і б'є лише тих, хто до нього дійшов:
+    // перемоги без рішень гравця не буває.
     canAdvance(heading = this.direction) {
         if (this.team === PERSIANS || heading < 0) {
             return true;
+        }
+
+        if (this.hero) {
+            return this.x < world.holdLine() - LEONIDAS_AI_HOLD_BACK;
         }
 
         if (this.follower && commands.active('wall')) {
@@ -717,7 +762,9 @@ class GroundUnit {
                 explosionRadius: shot.explosionRadius,
                 team: this.team,
                 owner: this,
-                damage: this.perk?.damage ?? this.stats.damage,
+                damage: (this.perk?.damage ?? this.stats.damage) * (this.team === GREEKS
+                    ? progress.helotDamage
+                    : progress.persianDamage),
                 kind: archer ? 'arrow' : 'stone',
                 targetLane: target.lane,
                 fire: archer && Boolean(this.perk?.fire)

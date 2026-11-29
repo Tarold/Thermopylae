@@ -134,6 +134,8 @@ const LEONIDAS_SHIELD_SPEED = 0.5;
 const LEONIDAS_JAVELIN_RELOAD = 2.5;
 const LEONIDAS_JAVELIN_DAMAGE = 3;
 const LEONIDAS_LANE = 1;
+// Без гравця Леонід стоїть за фалангою, на стільки позаду лінії утримання.
+const LEONIDAS_AI_HOLD_BACK = RANK_SPACING * 3;
 // Біля свого війська Леонід відновлюється: LEONIDAS_REGEN HP/с, коли поруч (|dx| < LEONIDAS_REGEN_RADIUS,
 // своя або сусідня лінія) щонайменше LEONIDAS_REGEN_ALLIES живих Греків і його не ранили LEONIDAS_REGEN_DELAY с
 // (щоб відновитися, треба відійти з першої шеренги за спини своїх).
@@ -198,6 +200,66 @@ const SHIELD_WALL_BLOCK = 0.25;
 const SHIELD_WALL_PUSH = 1.6;
 const CHARGE_DISTANCE = 90;
 const CHARGE_PUSH = 1.5;
+
+// --- Прогрес -----------------------------------------------------------------
+// Без гравця Перси сильніші й перемагають; усе, що дає шанс вистояти, — рішення гравця: накази, Леонід,
+// нічні картки (вибір PERK_CHOICE_TIME с, ШІ не обирає), агоге між боями (купується за славу) і рівень випробування.
+const PROGRESS_STORAGE_KEY = 'thermopylae-progress-v1';
+// Агоге (клавіша 4): постійні покращення. value — ефект за рівень, cost — ціна кожного рівня в славі.
+const AGOGE = {
+    shields: { name: 'BRONZE SHIELDS', text: '+2% Greek block', value: 0.02, cost: [40, 100, 220] },
+    spears: { name: 'SPEAR DRILL', text: '+5% Greek damage', value: 0.05, cost: [40, 100, 220] },
+    muster: { name: 'LARGER MUSTER', text: '+10 men in reserve', value: 10, cost: [50, 120, 250] },
+    vigor: { name: "KING'S VIGOR", text: '+5 Leonidas HP', value: 5, cost: [40, 100, 220] },
+    strategos: { name: 'STRATEGOS', text: '-10% order cooldowns', value: 0.1, cost: [50, 120, 250] },
+    council: { name: 'WAR COUNCIL', text: '4 cards each night', value: 1, cost: [150] }
+};
+// Нічні картки: діють до кінця бою.
+const NIGHT_PERKS = {
+    wall: { name: 'REPAIR THE WALL', text: 'Greeks shove 25% harder' },
+    slings: { name: 'STONES FOR HELOTS', text: '+4 helot slingers, +30% stone damage' },
+    wounded: { name: 'TEND THE WOUNDED', text: '+30 men back to the reserve' },
+    scouts: { name: 'SCOUTS ON THE PATH', text: 'fewer Immortals from the rear on day 3' },
+    drill: { name: 'DRILL THE PHALANX', text: 'phalanx block bonus x1.5' },
+    sharpen: { name: 'SHARPEN THE SPEARS', text: '+15% Greek damage' },
+    council: { name: 'COUNCIL OF WAR', text: 'order cooldowns -30%' },
+    guard: { name: "THE KING'S GUARD", text: '+15 Leonidas HP, fully healed' }
+};
+const PERK_CHOICE_TIME = 20;
+const PERK_WALL_PUSH = 1.25;
+const PERK_SLINGS_LIMIT = 4;
+const PERK_SLINGS_DAMAGE = 1.3;
+const PERK_WOUNDED_RESERVE = 30;
+const PERK_SCOUTS_REAR_SHARE = 0.3;
+const PERK_DRILL_PHALANX = 1.5;
+const PERK_SHARPEN_DAMAGE = 1.15;
+const PERK_COUNCIL_COOLDOWN = 0.7;
+const PERK_GUARD_HEALTH = 15;
+// Рівні Леоніда: пороги вбивств; кожен рівень дає +HP (і лікує на стільки ж), +шкоди, швидший кидок списа.
+const LEONIDAS_LEVEL_KILLS = [10, 25, 45, 70, 100];
+const LEONIDAS_LEVEL_HEALTH = 5;
+const LEONIDAS_LEVEL_DAMAGE = 0.08;
+const LEONIDAS_LEVEL_THROW = 0.1;
+// Ветерани: Греки, що пережили день, на світанку отримують більше здоров'я й шкоди.
+const VETERAN_HEALTH = 1.3;
+const VETERAN_DAMAGE = 1.1;
+const VETERAN_COLOR = '#ffe2b0';
+// Випробування (рівень складності): кожна перемога відкриває наступне. За рівень: шкода Персів +TRIAL_PERSIAN_DAMAGE,
+// ріст хвиль +TRIAL_WAVE_GROWTH, слави більше на TRIAL_GLORY.
+const TRIAL_PERSIAN_DAMAGE = 0.12;
+const TRIAL_WAVE_GROWTH = 2;
+const TRIAL_GLORY = 0.25;
+// Слава за бій: Перси / GLORY_PER_SLAIN, за кожен прожитий день, за перемогу, за кожне вбивство Леоніда.
+const GLORY_PER_SLAIN = 5;
+const GLORY_PER_DAY = 25;
+const GLORY_VICTORY = 150;
+const GLORY_PER_LEONIDAS_KILL = 1;
+// Рейтинг S: перемога, і Леонід убив щонайменше стільки.
+const RATING_S_KILLS = 60;
+// Перси вчаться: кожен наступний удаваний відступ у бою ламає стрій лише з шансом FEIGN_LEARN^(разів до того);
+// на стіну щитів вони відповідають «хмарою стріл» не пізніше ніж за WALL_STORM_DELAY с.
+const FEIGN_LEARN = 0.7;
+const WALL_STORM_DELAY = 6;
 
 // Греки йдуть до найвужчого місця проходу (частка ширини поля) і тримають там стрій.
 // Пращники стоять на SLINGER_HOLD_BACK позаду фаланги.

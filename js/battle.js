@@ -44,6 +44,9 @@ const battle = {
     // Леонід загинув у цьому бою (більше не з'явиться до нового бою) і скільки ворогів він убив.
     leonidasFallen: false,
     leonidasKills: 0,
+    // Рівень Леоніда в цьому бою (0 — перший) і повний резерв цього бою (300 + агоге).
+    leonidasLevel: 0,
+    reserveMax: GREEK_RESERVE,
     elapsed: 0,
     // Бій скінчився (прохід упав або вистояв): секунд до автоматичного перезапуску (0 — бій триває).
     fallenTimer: 0,
@@ -58,7 +61,10 @@ const battle = {
 
     update(deltaTime) {
         if (this.over) {
-            this.fallenTimer -= deltaTime;
+            // Поки гравець у агоге, новий бій не починається.
+            if (!agogePanel.open) {
+                this.fallenTimer -= deltaTime;
+            }
 
             if (this.fallenTimer <= 0) {
                 this.restart();
@@ -82,6 +88,7 @@ const battle = {
         }
 
         player.update(deltaTime);
+        progress.update(deltaTime);
         commands.update(deltaTime);
         this.waves.update(deltaTime);
         this.arrowStorm.update(deltaTime);
@@ -117,6 +124,7 @@ const battle = {
     lose() {
         if (!this.over) {
             this.fallenTimer = RESTART_DELAY;
+            progress.finishBattle();
         }
     },
 
@@ -130,7 +138,7 @@ const battle = {
             return;
         }
 
-        this.fallenTimer = RESTART_DELAY;
+        this.lose();
     },
 
     // Греки вистояли останній день: Перси відходять, бій закінчується перемогою.
@@ -138,6 +146,7 @@ const battle = {
         this.victory = true;
         this.fallenTimer = RESTART_DELAY;
         this.waves.nightfall();
+        progress.finishBattle();
         spawnBanner(world.width / 2, world.height * 0.25, 'XERXES TURNS BACK', LEGEND_COLOR, WAVE_BANNER_LIFE);
     },
 
@@ -188,6 +197,10 @@ const battle = {
 
         if (!this.over) {
             Art.drawPlayer(player.leonidas);
+        }
+
+        if (progress.choice) {
+            Art.drawPerkChoice();
         }
 
         if (this.showScores) {
@@ -257,7 +270,10 @@ const battle = {
         this.campaign.reset();
         this.othismos.reset();
         commands.reset();
-        this.greekReserve = GREEK_RESERVE;
+        progress.startBattle();
+        this.reserveMax = GREEK_RESERVE + progress.reserveBonus;
+        this.greekReserve = this.reserveMax;
+        this.leonidasLevel = 0;
         this.persiansSlain = 0;
         this.persiansDrowned = 0;
         this.leonidasFallen = false;

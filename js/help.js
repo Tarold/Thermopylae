@@ -6,6 +6,7 @@ const HELP_LINES = [
     ['1', 'top scores to legend'],
     ['2', 'settings'],
     ['3', 'Leonidas: AI / you'],
+    ['4', 'agoge: upgrades for glory'],
     ['A / D', 'step left / right'],
     ['W / S', 'lane up / down'],
     ['LMB', 'spear (hold)'],
@@ -14,6 +15,7 @@ const HELP_LINES = [
     ['Q', 'order: feigned retreat'],
     ['E', 'order: shield wall'],
     ['F', 'order: forward'],
+    ['1–4 (night)', 'choose a card'],
     ['R', 'new battle']
 ];
 

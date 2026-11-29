@@ -38,7 +38,10 @@ const campaign = {
         const target = this.night ? NIGHT_DARKNESS : 0;
 
         this.darkness += (target - this.darkness) * Math.min(1, deltaTime * 1.5);
-        this.clock += deltaTime;
+        // Поки гравець обирає нічну картку, ніч не минає.
+        if (!(this.night && progress.choice)) {
+            this.clock += deltaTime;
+        }
 
         if (!this.night && this.lastDay && this.clock >= LAST_DAY_LENGTH) {
             battle.win();
@@ -53,6 +56,7 @@ const campaign = {
         this.night = true;
         this.clock = 0;
         persianWaves.nightfall();
+        progress.offerChoice();
 
         const text = this.betrayalNight
             ? 'EPHIALTES LEADS THE IMMORTALS OVER THE MOUNTAIN'
@@ -68,9 +72,11 @@ const campaign = {
         this.clock = 0;
         this.day++;
 
+        // Хто пережив день — ветеран (крім Леоніда); усі відпочилі.
         for (const unit of battle.groundUnits) {
             if (unit.active && unit.team === GREEKS) {
-                unit.health = unit.legendary ? unit.stats.legend.health : unit.stats.health;
+                unit.veteran = !unit.hero;
+                unit.health = unit.maxHealth;
                 unit.stamina = 1;
             }
         }

@@ -26,7 +26,7 @@ const othismos = {
     // Вага воїна в тиску; накази Леоніда (стіна щитів, уперед) додають вагу Грекам.
     weight(unit) {
         const base = unit.hero ? PUSH_HERO_WEIGHT : PUSH_WEIGHT[unit.team][unit.type];
-        const order = unit.team === GREEKS ? commands.greekPush : 1;
+        const order = unit.team === GREEKS ? commands.greekPush * progress.greekPush : 1;
 
         return base * Math.max(PUSH_STAMINA_MIN, unit.stamina) * order;
     },

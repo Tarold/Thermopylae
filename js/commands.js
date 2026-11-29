@@ -52,12 +52,17 @@ const commands = {
             return;
         }
 
-        this.cooldown[id] = COMMANDS[id].cooldown;
+        this.cooldown[id] = COMMANDS[id].cooldown * progress.orderCooldown;
 
         if (id === 'feign') {
             this.startFeign();
         } else {
             this.timer[id] = COMMANDS[id].duration;
+
+            // Перси відповідають на стіну щитів «хмарою стріл».
+            if (id === 'wall' && !battle.arrowStorm.active) {
+                battle.arrowStorm.timer = Math.min(battle.arrowStorm.timer, WALL_STORM_DELAY);
+            }
             // Стіна щитів і наступ не діють разом.
             this.timer[id === 'wall' ? 'charge' : 'wall'] = 0;
         }
@@ -73,12 +78,16 @@ const commands = {
         this.timer.wall = 0;
         this.timer.charge = 0;
 
+        // Перси вчаться: кожен наступний відступ у бою дурить їх рідше.
+        const chance = FEIGN_LEARN ** progress.feignsUsed;
+        progress.feignsUsed++;
+
         const greeks = battle.groundUnits.filter(unit => unit.active && unit.team === GREEKS && unit.melee);
         const front = greeks.length > 0 ? Math.max(...greeks.map(unit => unit.x)) : world.holdLine();
 
         for (const unit of battle.groundUnits) {
             if (unit.active && unit.team === PERSIANS && unit.melee && !unit.routing && !unit.flank &&
-                unit.x - front < FEIGN_LURE_RANGE) {
+                unit.x - front < FEIGN_LURE_RANGE && Math.random() < chance) {
                 unit.disorderTimer = this.timer.feign;
             }
         }

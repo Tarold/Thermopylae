@@ -205,6 +205,10 @@ const Art = {
             this.drawHeroMarker(unit, time);
         } else if (unit.legendary) {
             this.drawLegendStar(0, -30, time);
+        } else if (unit.veteran) {
+            // Ветеран (пережив день): світла риска над шоломом.
+            context.fillStyle = VETERAN_COLOR;
+            context.fillRect(-3, -25, 6, 1.5);
         }
 
         if (unit.routing) {
@@ -449,7 +453,7 @@ const Art = {
 
     // Над Леонідом — золотий трикутник (щоб гравець бачив себе в натовпі) і смужка здоров'я.
     drawHeroMarker(unit, time) {
-        const share = clamp(unit.health / LEONIDAS_STATS.health, 0, 1);
+        const share = clamp(unit.health / unit.maxHealth, 0, 1);
 
         context.save();
         context.shadowBlur = 0;
@@ -488,7 +492,7 @@ const Art = {
 
         if (player.enabled && leonidas) {
             const spear = leonidas.javelinReload > 0 ? leonidas.javelinReload.toFixed(1) + 's' : 'READY';
-            const status = `♛ LEONIDAS  HP ${Math.ceil(leonidas.health)}/${LEONIDAS_STATS.health}` +
+            const status = `♛ LEONIDAS LV ${battle.leonidasLevel + 1}  HP ${Math.ceil(leonidas.health)}/${leonidas.maxHealth}` +
                 (leonidas.regenerating ? ' (+)' : '') +
                 `  KILLS ${leonidas.kills}  SPEAR THROW ${spear}` + (player.shield ? '  [SHIELD]' : '');
 
@@ -509,6 +513,67 @@ const Art = {
         }
 
         context.restore();
+    },
+
+    // Нічні картки: по центру екрана, клавіші 1–4 або клік; угорі — скільки ще чекає вибір.
+    drawPerkChoice() {
+        const cards = progress.choice;
+        const width = 150;
+        const height = 86;
+        const gap = 14;
+        const left = world.width / 2 - (cards.length * width + (cards.length - 1) * gap) / 2;
+        const top = world.height * 0.36;
+
+        context.save();
+        context.globalAlpha = 0.85;
+        context.fillStyle = '#05030a';
+        context.fillRect(0, top - 46, world.width, height + 70);
+        context.globalAlpha = 1;
+        context.textAlign = 'center';
+        context.textBaseline = 'alphabetic';
+        context.font = 'bold 15px monospace';
+        context.fillStyle = LEGEND_COLOR;
+        context.fillText(`COUNCIL BY THE FIRE — CHOOSE ONE (${Math.ceil(progress.choiceTimer)})`, world.width / 2, top - 20);
+
+        progress.cardRects = cards.map((id, index) => {
+            const x = left + index * (width + gap);
+            const perk = NIGHT_PERKS[id];
+
+            context.strokeStyle = TEAM_COLORS[GREEKS];
+            context.lineWidth = 1.5;
+            context.strokeRect(x, top, width, height);
+            context.font = 'bold 13px monospace';
+            context.fillStyle = LEGEND_COLOR;
+            context.fillText(`[${index + 1}]`, x + width / 2, top + 18);
+            context.fillStyle = TEAM_COLORS[GREEKS];
+            context.fillText(perk.name, x + width / 2, top + 38);
+            context.font = '11px monospace';
+            context.fillStyle = '#d8d0c0';
+            this.wrapText(perk.text, x + width / 2, top + 56, width - 12, 13);
+
+            return { x, y: top, width, height };
+        });
+
+        context.restore();
+    },
+
+    // Текст у кілька рядків по ширині maxWidth (по словах).
+    wrapText(text, x, y, maxWidth, lineHeight) {
+        let line = '';
+
+        for (const word of text.split(' ')) {
+            const test = line ? line + ' ' + word : word;
+
+            if (context.measureText(test).width > maxWidth && line) {
+                context.fillText(line, x, y);
+                line = word;
+                y += lineHeight;
+            } else {
+                line = test;
+            }
+        }
+
+        context.fillText(line, x, y);
     },
 
     // Рядок наказів над панеллю Леоніда: клавіша, назва, готовність / скільки ще діє / перезарядка.
@@ -690,7 +755,7 @@ const Art = {
 
         context.textAlign = 'left';
         context.fillStyle = TEAM_COLORS[GREEKS];
-        context.fillText(`Λ ${battle.greekReserve}/${GREEK_RESERVE}  ⚔ ${greeksInPass}`, 12, 10);
+        context.fillText(`Λ ${battle.greekReserve}/${battle.reserveMax}  ⚔ ${greeksInPass}`, 12, 10);
 
         const waves = battle.waves;
         const days = battle.campaign;
@@ -714,7 +779,7 @@ const Art = {
 
         context.textAlign = 'right';
         context.fillStyle = TEAM_COLORS[PERSIANS];
-        context.fillText(`SLAIN ${battle.persiansSlain}`, world.width - 12, 10);
+        context.fillText(`SLAIN ${battle.persiansSlain}  ·  TRIAL ${progress.battleTrial + 1}`, world.width - 12, 10);
 
         context.restore();
     },
@@ -728,7 +793,7 @@ const Art = {
         context.save();
         context.globalAlpha = 0.75;
         context.fillStyle = '#05030a';
-        context.fillRect(0, centerY - 60, world.width, 190);
+        context.fillRect(0, centerY - 60, world.width, 240);
         context.globalAlpha = 1;
         context.textAlign = 'center';
 
@@ -761,9 +826,28 @@ const Art = {
             context.fillText('that here, obedient to their laws, we lie."  — Simonides', centerX, centerY + 102);
         }
 
+        // Підсумок прогресу: рейтинг, слава, рекорди, нове випробування.
+        const result = progress.result;
+
+        if (result) {
+            const extra = [...result.records.map(record => 'NEW RECORD: ' + record)];
+
+            if (result.unlocked) {
+                extra.push(`TRIAL ${progress.unlockedTrial + 1} UNLOCKED`);
+            }
+
+            context.font = 'bold 16px monospace';
+            context.fillStyle = LEGEND_COLOR;
+            context.fillText(`RATING ${result.rating}  ·  +${result.glory} GLORY (total ${progress.glory})`,
+                centerX, centerY + 134);
+            context.font = 'bold 12px monospace';
+            context.fillText(extra.join('  ·  '), centerX, centerY + 154);
+        }
+
         context.font = 'bold 13px monospace';
         context.fillStyle = TEAM_COLORS[GREEKS];
-        context.fillText(`R — fight again (${Math.ceil(battle.fallenTimer)})`, centerX, centerY + 124);
+        context.fillText(`R — fight again (${Math.ceil(battle.fallenTimer)})  ·  4 — AGOGE (upgrades)`,
+            centerX, centerY + 174);
         context.restore();
     },
 

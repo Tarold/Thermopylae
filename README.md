@@ -17,7 +17,12 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 - **Morale and rout.** When three quarters of a wave have fallen (85% for the Immortals), the rest break and run back to camp with their backs to the spears, unable to block. At the camp the officers' whips drive most of them back into the next wave.
 - **Press into the sea.** On the lane by the gulf, men crammed in the Persian column are sometimes pushed into the water and drown.
 - **Three days.** As in Herodotus, the battle lasts three days, about 7 minutes in all. Days 1 and 2 (80 s each) end at dusk: the Persians withdraw to their camp, campfires burn, and at dawn the surviving Greeks are rested and whole again. In the second night a chain of torches crosses the mountain: *Ephialtes leads the Immortals over the path*. On day 3 there is no night. At dawn Leonidas dismisses the allies (the reserve shrinks by 40%), and every wave closes in like pincers: half of it comes from the front, half are Immortals **from the rear**, by the Phocian Wall. The Greeks turn to fight on both sides.
-- **Victory or death.** Hold the pass through the whole of day 3 (5 minutes, the countdown is at the top) and Xerxes turns back: *the Hot Gates hold*. Left to the AI, the Greeks win about one battle in six; take control of Leonidas to do better.
+- **Without you, Persia wins.** The Persians are stronger: left alone, Leonidas waits behind the phalanx and the army falls. Every chance to hold comes from your decisions: leading Leonidas, giving orders, choosing at night and spending glory between battles.
+- **Council by the fire.** Each night you choose one of three cards (four with War Council) for the rest of the battle: repair the Wall, stones for the helots, tend the wounded, scouts on the path, drill the phalanx, sharpen the spears, council of war, the king's guard. Press `1`–`4` or click a card. While you think, the night waits (up to 20 s); if you don't choose, you get nothing.
+- **Leonidas grows, the men harden.** Leonidas levels up at 10, 25, 45, 70 and 100 kills: more HP, harder blows, faster spear throws. Greeks who live through a day become veterans (more HP and damage, a light bar over the helmet).
+- **The Persians learn.** Each feigned retreat in a battle fools fewer of them, and they answer a shield wall with an arrow storm.
+- **Glory, agoge and trials.** Every battle, lost or won, earns glory (Persians slain, days held, victory, Leonidas' kills) and a rating from S to D. Spend glory in the **agoge** (`4`): bronze shields, spear drill, a larger muster, the king's vigor, strategos (shorter order cooldowns), war council (a fourth card). A victory unlocks the next **trial**: Persians hit 12% harder and come in bigger waves per level, and glory grows by 25%. Progress, records and the chosen trial are saved in your browser.
+- **Victory or death.** Hold the pass through the whole of day 3 (5 minutes, the countdown is at the top) and Xerxes turns back: *the Hot Gates hold*. Left to the AI, the Greeks never win.
 - **Asymmetry.** The Greeks have a finite reserve of **300**, and each reinforcement takes one man from it. The Persians have no end. When the reserve is spent and the pass is empty, the Hot Gates fall. The game then shows on which day the pass fell, how long you held, how many waves came and how many Persians fell (and drowned), and starts a new battle.
 - **Counter-fire.** Slingers and archers shoot the enemy's slingers and archers first, when they can reach them.
 - **Shields.** Every melee hit, stone or arrow can be blocked by a shield. The Spartan *aspis* blocks far more often than the Persian wicker *spara*.
@@ -65,6 +70,8 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 | `Q` | Order: feigned retreat |
 | `E` | Order: shield wall |
 | `F` | Order: forward |
+| `4` | Agoge: upgrades for glory, choose the trial, records |
+| `1`–`4` (at night) | Choose a card |
 | `R` | Start a new battle |
 
 ## Running
@@ -94,6 +101,7 @@ xdg-open index.html        # macOS: open index.html · Windows: start index.html
 | `js/battle.js` | Spawners, the Greek reserve, defeat and restart, the update/render loop |
 | `js/player.js` | Player input and Leonidas (taking control, summon, keys and mouse) |
 | `js/commands.js` | Leonidas' orders: feigned retreat, shield wall, forward |
-| `js/settings.js`, `js/help.js` | Settings panel and help overlay |
+| `js/progress.js` | Glory, agoge levels, trials, records (saved in localStorage), night cards, battle result |
+| `js/settings.js`, `js/help.js`, `js/agoge.js` | Settings panel, help overlay, agoge panel |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the per-file API.

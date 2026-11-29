@@ -80,7 +80,7 @@ const persianWaves = {
         this.number++;
         this.kind = this.number % WAVE_IMMORTALS_EVERY === 0 ? WAVE_KINDS.immortals : WAVE_KINDS.levy;
 
-        const base = Math.min(WAVE_MAX_SIZE, WAVE_BASE_SIZE + WAVE_GROWTH * (this.number - 1));
+        const base = Math.min(WAVE_MAX_SIZE, WAVE_BASE_SIZE + progress.waveGrowth * (this.number - 1));
         const scale = this.kind === WAVE_KINDS.immortals ? WAVE_IMMORTALS_SIZE : 1;
 
         this.size = Math.round(base * scale) + this.rallied;
@@ -101,7 +101,7 @@ const persianWaves = {
     // Один воїн хвилі на випадкову лінію (в останній день — з шансом LAST_DAY_REAR_SHARE у тилу Греків).
     // Якщо пул чи ліміт повні — спробуємо на наступному кроці.
     spawnOne() {
-        const flank = campaign.lastDay && Math.random() < LAST_DAY_REAR_SHARE;
+        const flank = campaign.lastDay && Math.random() < progress.rearShare;
         const weights = flank ? WAVE_KINDS.rear.weights : this.kind.weights;
         const type = Math.random() < weights[0] ? INFANTRY : ELITE;
         const lane = Math.floor(Math.random() * LANE_OFFSETS.length);

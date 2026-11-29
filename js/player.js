@@ -110,6 +110,19 @@ window.addEventListener('mousedown', event => {
         return;
     }
 
+    // Клік по нічній картці — вибір картки.
+    if (progress.choice) {
+        const x = event.clientX / world.scale;
+        const y = event.clientY / world.scale;
+        const index = progress.cardRects.findIndex(rect =>
+            x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height);
+
+        if (index >= 0) {
+            progress.choose(index);
+            return;
+        }
+    }
+
     player.takeControl();
 
     if (!player.enabled) {
