@@ -91,7 +91,8 @@ const persianWaves = {
         }
 
         const base = Math.min(WAVE_MAX_SIZE, WAVE_BASE_SIZE + WAVE_GROWTH * (this.number - 1));
-        const scale = this.kind === WAVE_KINDS.levy ? 1 : WAVE_IMMORTALS_SIZE;
+        // Фронтальні Безсмертні — менший загін; удар з тилу на день 3 — повна хвиля.
+        const scale = this.kind === WAVE_KINDS.immortals ? WAVE_IMMORTALS_SIZE : 1;
 
         this.size = Math.round(base * scale) + this.rallied;
         this.rallied = 0;

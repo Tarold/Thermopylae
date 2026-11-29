@@ -103,20 +103,22 @@ const UNIT_STATS = [
             legend: { title: 'ARCHER', kills: 4, health: 4, shots: 3 } }
     ],
     [
-        { name: 'SPARABARA', health: 3, speed: 27, range: MELEE_REACH, reload: 1.1, damage: 1, block: 0.15, killValue: 1,
+        { name: 'SPARABARA', health: 3, speed: 27, range: MELEE_REACH, reload: 1.1, damage: 1.25, block: 0.15, killValue: 1,
             legend: { title: 'SPARABARA CAPTAIN', kills: 2, health: 6, aura: 0.1 } },
         { name: 'IMMORTAL', health: 6, speed: 24, range: MELEE_REACH, reload: 0.9, damage: 1.8, block: 0.3, killValue: 1,
             legend: { title: 'IMMORTAL CHAMPION', kills: 3, health: 9, cleave: 2, damage: 2.4 } },
         { name: 'SLINGER', health: 2, speed: 28, range: 190, reload: 1.8, damage: 0.6, block: 0, killValue: 1,
             legend: { title: 'SLINGER', kills: 5, health: 4, shots: 2 } },
-        { name: 'ARCHER', health: 2, speed: 20, range: 520, reload: 3.4, damage: 0.6, block: 0, killValue: 1,
+        { name: 'ARCHER', health: 2, speed: 20, range: 240, reload: 3.4, damage: 0.6, block: 0, killValue: 1,
             legend: { title: 'MASTER ARCHER', kills: 6, health: 4, shots: 3, fire: true } }
     ]
 ];
 
-// Пращники й лучники насамперед стріляють по ворожих стрільцях у межах дальності (контрбатарейний вогонь),
-// і лише коли таких немає — по найближчому ворогу. Ілоти б'ють далі за перських пращників, а ті підходять
-// ближче за JAVELIN_RANGE до фаланги, тож їх дістають і дротики.
+// Контрбатарейний вогонь (COUNTER_FIRE[team]): пращники-ілоти насамперед стріляють по ворожих стрільцях у межах
+// дальності, а перські стрільці завжди б'ють по найближчому (фаланзі). Ілоти б'ють далі за перських пращників,
+// а ті підходять ближче за JAVELIN_RANGE до фаланги, тож їх дістають і дротики. Перські лучники стають
+// за пращниками (дальність 240 від фаланги), тож ілоти (320) дістають і їх.
+const COUNTER_FIRE = [true, true];
 
 // Греки йдуть до найвужчого місця проходу (частка ширини поля) і тримають там стрій.
 // Пращники стоять на SLINGER_HOLD_BACK позаду фаланги.
@@ -261,7 +263,7 @@ const ARROW_BARRAGE_SPREAD = 26;
 const ARROW_STORM_FIRST_DELAY = 14;
 const ARROW_STORM_INTERVAL = [24, 36];
 const ARROW_STORM_RETRY = 5;
-const ARROW_STORM_BASE = 18;
+const ARROW_STORM_BASE = 35;
 const ARROW_STORM_PER_ARCHER = 5;
 const ARROW_STORM_MAX = 90;
 const ARROW_STORM_LAUNCH_TIME = 1.4;

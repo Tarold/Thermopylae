@@ -404,11 +404,11 @@ class GroundUnit {
     // --- Ranged ------------------------------------------------------------
 
     // Пращник і лучник стоять і стріляють, поки бачать ціль; лучник не б'є впритул.
-    // Спершу — по ворожих стрільцях у межах дальності, інакше по найближчому ворогу.
+    // Ілоти (COUNTER_FIRE[team]) спершу б'ють ворожих стрільців у межах дальності; перські стрільці — по фаланзі.
     updateRanged(deltaTime) {
         const minimum = this.type === ARCHER ? ARCHER_MINIMUM_RANGE : 0;
-        const target = this.findGroundTarget(this.stats.range, minimum, true) ??
-            this.findGroundTarget(this.stats.range, minimum);
+        const priority = COUNTER_FIRE[this.team] ? this.findGroundTarget(this.stats.range, minimum, true) : null;
+        const target = priority ?? this.findGroundTarget(this.stats.range, minimum);
 
         this.facing = target ? Math.sign(target.x - this.x) || this.direction : this.direction;
 

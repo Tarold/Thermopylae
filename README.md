@@ -37,7 +37,7 @@ Written in plain JavaScript, with no frameworks, no build step and no dependenci
 | **Hoplite**: spear, round aspis with a Λ, javelins | **Sparabara**: spear, tall wicker shield |
 | **Spartiate**: red crest and cloak, hits harder, blocks more | **Immortal**: tall cap with a gold band, elite spearman |
 | **Helot slinger**: stands behind the phalanx, out-ranges Persian slingers | **Slinger**: comes within javelin range of the phalanx |
-| none | **Archer**: high arcing arrows, source of the arrow storm |
+| none | **Archer**: high arcing arrows from behind the slingers, source of the arrow storm |
 
 ## Controls
 
